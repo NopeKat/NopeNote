@@ -108,6 +108,23 @@ public sealed class GitVaultStore : IVaultStore
     public Task<NoteDocument?> ReadTrashAsync(Guid id, CancellationToken cancellationToken = default)
         => _inner.ReadTrashAsync(id, cancellationToken);
 
+    public async Task<AttachmentWriteResult> SaveAttachmentAsync(
+        Stream content,
+        string extension,
+        CancellationToken cancellationToken = default)
+    {
+        AttachmentWriteResult result = await _inner.SaveAttachmentAsync(content, extension, cancellationToken)
+            .ConfigureAwait(false);
+
+        // Identical content already on disk changes no file, so it has no commit.
+        if (result.Created)
+        {
+            _commits.Enqueue($"atts: add {result.Sha256}");
+        }
+
+        return result;
+    }
+
     public Task RegisterAttachmentAsync(string sha256, CancellationToken cancellationToken = default)
     {
         _commits.Enqueue($"atts: add {sha256}");
@@ -122,4 +139,5 @@ public sealed class GitVaultStore : IVaultStore
 
     /// <summary>Waits until every queued commit has been attempted.</summary>
     public Task FlushAsync(CancellationToken cancellationToken = default)
-        => _commits.FlushAsync(cancellationToken);}
+        => _commits.FlushAsync(cancellationToken);
+}

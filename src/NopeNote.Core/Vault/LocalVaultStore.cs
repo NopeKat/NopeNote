@@ -10,6 +10,7 @@ public sealed class LocalVaultStore : IVaultStore
     private readonly NoteFileStore _notes;
     private readonly TrashFileStore _trash;
     private readonly HistoryStore _history;
+    private readonly AttachmentFileStore _attachments;
 
     public LocalVaultStore(
         string rootPath,
@@ -26,6 +27,7 @@ public sealed class LocalVaultStore : IVaultStore
         _history = new HistoryStore(storage);
         _notes = new NoteFileStore(storage, _history, NormalizeDeviceId(deviceId));
         _trash = new TrashFileStore(storage, _history);
+        _attachments = new AttachmentFileStore(storage);
     }
 
     public string RootPath { get; }
@@ -109,6 +111,12 @@ public sealed class LocalVaultStore : IVaultStore
         string snapshotName,
         CancellationToken cancellationToken = default)
         => _history.ReadAsync(id, snapshotName, cancellationToken);
+
+    public Task<AttachmentWriteResult> SaveAttachmentAsync(
+        Stream content,
+        string extension,
+        CancellationToken cancellationToken = default)
+        => _attachments.WriteAsync(content, extension, cancellationToken);
 
     /// <summary>Records an attachment write; a git-backed store commits it as atts: add.</summary>
     public Task RegisterAttachmentAsync(string sha256, CancellationToken cancellationToken = default)

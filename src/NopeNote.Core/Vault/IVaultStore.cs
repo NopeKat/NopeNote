@@ -52,6 +52,16 @@ public interface IVaultStore
         string snapshotName,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Hashes the stream into <c>.vault/atts</c> and returns the reference a note can
+    /// link. The write runs inside the vault's IO gate. A git-backed store commits a
+    /// newly created file as <c>atts: add &lt;sha256&gt;</c>.
+    /// </summary>
+    Task<AttachmentWriteResult> SaveAttachmentAsync(
+        Stream content,
+        string extension,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Records an attachment write; a git-backed store commits it as atts: add.</summary>
     Task RegisterAttachmentAsync(string sha256, CancellationToken cancellationToken = default);
 

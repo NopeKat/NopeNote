@@ -505,14 +505,20 @@ public sealed partial class NotesPage
 
     // ---------- 模板与每日笔记 ----------
 
-    private void LoadTemplateMenu()
+    private async void LoadTemplateMenu()
     {
         TemplateMenu.Items.Clear();
 
-        string templatesPath;
+        IVaultStore? store = _services.Vault.Store;
+        if (store is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<string> names;
         try
         {
-            templatesPath = EnsureTemplatesDirectory();
+            names = await VaultTemplates.ListAsync(store);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -520,12 +526,12 @@ public sealed partial class NotesPage
             return;
         }
 
-        foreach (string path in Directory.EnumerateFiles(templatesPath, "*.md"))
+        foreach (string name in names)
         {
             MenuFlyoutItem item = new()
             {
-                Text = Path.GetFileNameWithoutExtension(path),
-                Tag = path,
+                Text = name,
+                Tag = name,
             };
             item.Click += TemplateItem_Click;
             TemplateMenu.Items.Add(item);
@@ -546,44 +552,22 @@ public sealed partial class NotesPage
         TemplateMenu.Items.Add(saveItem);
     }
 
-    /// <summary>Templates used to live in a root-level .templates directory, which is
-    /// outside the fixed vault layout. Move app-created templates under .meta once.</summary>
-    private string EnsureTemplatesDirectory()
-    {
-        string root = _services.Vault.VaultPath;
-        string templatesPath = Path.Combine(root, VaultLayout.TemplatesDirectory);
-        Directory.CreateDirectory(templatesPath);
-
-        string legacyPath = Path.Combine(root, ".templates");
-        if (!Directory.Exists(legacyPath))
-        {
-            return templatesPath;
-        }
-
-        foreach (string legacyFile in Directory.EnumerateFiles(legacyPath, "*.md"))
-        {
-            string destination = Path.Combine(templatesPath, Path.GetFileName(legacyFile));
-            File.Move(legacyFile, destination, overwrite: true);
-        }
-
-        if (!Directory.EnumerateFileSystemEntries(legacyPath).Any())
-        {
-            Directory.Delete(legacyPath);
-        }
-
-        return templatesPath;
-    }
-
     private async void TemplateItem_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not MenuFlyoutItem item || item.Tag is not string path)
+        IVaultStore? store = _services.Vault.Store;
+        if (sender is not MenuFlyoutItem item || item.Tag is not string name || store is null)
         {
             return;
         }
 
         try
         {
-            string body = await File.ReadAllTextAsync(path);
+            string? body = await VaultTemplates.ReadAsync(store, name);
+            if (body is null)
+            {
+                return;
+            }
+
             await CreateNoteFromBodyAsync(body, ViewModel.FolderFilter ?? string.Empty);
         }
         catch (Exception exception)
@@ -639,15 +623,19 @@ public sealed partial class NotesPage
             return;
         }
 
-        string name = SanitizeFileName(input.Text.Trim());
+        string name = VaultTemplates.SanitizeName(input.Text);
         if (name.Length == 0)
         {
             return;
         }
 
-        string folder = Path.Combine(_services.Vault.VaultPath, VaultLayout.TemplatesDirectory);
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, name + ".md"), NoteEditor.Text);
+        IVaultStore? store = _services.Vault.Store;
+        if (store is null)
+        {
+            return;
+        }
+
+        await VaultTemplates.SaveAsync(store, name, NoteEditor.Text);
         LoadTemplateMenu();
     }
 
@@ -679,13 +667,13 @@ public sealed partial class NotesPage
         }
 
         string body = $"# {title}\n\n";
-        string dailyTemplate = Path.Combine(
-            _services.Vault.VaultPath,
-            VaultLayout.TemplatesDirectory,
-            "Daily.md");
-        if (File.Exists(dailyTemplate))
+        IVaultStore? store = _services.Vault.Store;
+        string? dailyTemplate = store is null
+            ? null
+            : await VaultTemplates.ReadAsync(store, "Daily");
+        if (dailyTemplate is not null)
         {
-            body = (await File.ReadAllTextAsync(dailyTemplate)).Replace("{date}", title);
+            body = dailyTemplate.Replace("{date}", title);
             if (!body.TrimStart().StartsWith($"# {title}", StringComparison.Ordinal))
             {
                 body = $"# {title}\n\n{body}";
@@ -860,7 +848,13 @@ public sealed partial class NotesPage
             return;
         }
 
-        PreviewPanel.Children.Add(MarkdownRenderer.Render(NoteEditor.Text, _services.Vault.VaultPath));
+        IVaultStore? store = _services.Vault.Store;
+        if (store is null)
+        {
+            return;
+        }
+
+        PreviewPanel.Children.Add(MarkdownRenderer.Render(NoteEditor.Text, store.RootPath));
     }
 
     // ---------- 附件 ----------
