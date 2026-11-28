@@ -20,10 +20,9 @@ public sealed class Note : INotifyPropertyChanged
     private const int ExcerptLimit = 120;
 
     private string _text = string.Empty;
-    private string _savedText = string.Empty;
     private string _excerpt = string.Empty;
     private DateTimeOffset _updated;
-    private string _contentHash = string.Empty;
+    private NoteDraft _draft;
     private bool _isSelected;
     private bool _bodyLoaded;
     private NoteSearchIndex? _index;
@@ -35,6 +34,7 @@ public sealed class Note : INotifyPropertyChanged
         IsDraft = true;
         Tags = Array.Empty<string>();
         _bodyLoaded = true;
+        _draft = NoteDraft.CreateNew();
     }
 
     private Note(
@@ -51,10 +51,9 @@ public sealed class Note : INotifyPropertyChanged
     {
         Id = id;
         _text = text;
-        _savedText = text;
+        _draft = NoteDraft.Resume(id, text, updated, contentHash);
         _excerpt = BuildExcerpt(text);
         _updated = updated;
-        _contentHash = contentHash;
         _index = index;
         DisplayTitle = NoteTitle.Display(title);
         Tags = tags;
@@ -160,10 +159,9 @@ public sealed class Note : INotifyPropertyChanged
 
     public DateTimeOffset Updated => _updated;
 
-    public string ContentHash => _contentHash;
+    public string ContentHash => _draft.BaseHash;
 
-    public bool HasUnsavedChanges
-        => IsDraft || !string.Equals(Text, _savedText, StringComparison.Ordinal);
+    public bool HasUnsavedChanges => IsDraft || _draft.IsDirty(Text);
 
     /// <summary>Builds the list from summaries only; bodies are read when a note is
     /// opened or when a query needs to search the text.</summary>
@@ -222,16 +220,19 @@ public sealed class Note : INotifyPropertyChanged
         }
 
         _text = cachedBody;
-        _savedText = cachedBody;
         _excerpt = BuildExcerpt(cachedBody);
-        _contentHash = cachedHash;
         if (document is not null)
         {
+            _draft.Accept(document);
             _updated = document.Summary.Updated;
             DisplayTitle = NoteTitle.Display(document.Summary.Title);
             Tags = document.Summary.Tags;
             IsPinned = document.Summary.Pinned;
             Folder = document.Summary.Folder;
+        }
+        else
+        {
+            _draft = NoteDraft.Resume(Id, cachedBody, _updated, cachedHash);
         }
 
         _bodyLoaded = true;
@@ -288,23 +289,14 @@ public sealed class Note : INotifyPropertyChanged
             return;
         }
 
-        NoteDocument document = IsDraft
-            ? await store.CreateNoteAsync(string.Empty, Text, folder: Folder)
-            : await store.UpdateNoteAsync(
-                Id,
-                Text,
-                expectedUpdated: _updated,
-                expectedHash: _contentHash);
-
+        NoteDocument document = await _draft.SaveAsync(store, Text, IsDraft ? Folder : null);
         if (IsDraft)
         {
             Id = document.Summary.Id;
             IsDraft = false;
         }
 
-        _savedText = document.Body;
         _updated = document.Summary.Updated;
-        _contentHash = document.ContentHash;
         DisplayTitle = NoteTitle.Display(document.Summary.Title);
         Tags = document.Summary.Tags;
         IsPinned = document.Summary.Pinned;
@@ -329,10 +321,9 @@ public sealed class Note : INotifyPropertyChanged
     /// <summary>恢复历史版本后同步内存状态，避免再触发一次多余保存。</summary>
     public void ApplyRestoredDocument(NoteDocument document)
     {
+        _draft.Accept(document);
         _text = document.Body;
-        _savedText = document.Body;
         _updated = document.Summary.Updated;
-        _contentHash = document.ContentHash;
         DisplayTitle = NoteTitle.Display(document.Summary.Title);
         Tags = document.Summary.Tags;
         IsPinned = document.Summary.Pinned;
@@ -350,15 +341,13 @@ public sealed class Note : INotifyPropertyChanged
     /// editor text is intentionally kept; only the saved baseline moves.</summary>
     public async Task RefreshBaseAsync(IVaultStore store)
     {
-        NoteDocument? document = await store.ReadNoteAsync(Id);
+        NoteDocument? document = await _draft.RebaseAsync(store);
         if (document is null)
         {
             return;
         }
 
-        _savedText = document.Body;
         _updated = document.Summary.Updated;
-        _contentHash = document.ContentHash;
         OnPropertyChanged(nameof(Date));
     }
 

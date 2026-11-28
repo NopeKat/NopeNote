@@ -96,7 +96,8 @@ public sealed partial class QuickCaptureWindow : Window
                 throw new InvalidOperationException(Strings.Get("QuickCaptureNoVault"));
             }
 
-            await open.Store.CreateNoteAsync(string.Empty, text);
+            NoteDraft draft = NoteDraft.CreateNew();
+            await draft.SaveAsync(open.Store, text);
             _services.Vault.NotifyDataChanged();
             Close();
         }

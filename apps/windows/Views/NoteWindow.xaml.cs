@@ -18,8 +18,7 @@ public sealed partial class NoteWindow : Window
     private readonly Guid _noteId;
     private readonly AppServices _services;
     private readonly DispatcherTimer _autoSaveTimer = new();
-    private NoteDocument? _document;
-    private string _savedText = string.Empty;
+    private NoteDraft? _draft;
     private bool _saving;
     private bool _sizing;
     private bool _writable;
@@ -76,9 +75,8 @@ public sealed partial class NoteWindow : Window
                 return;
             }
 
-            _document = document;
+            _draft = NoteDraft.Open(document);
             Editor.Text = document.Body;
-            _savedText = document.Body;
             _writable = opened.Store.Capabilities.Writable;
             Editor.IsReadOnly = !_writable;
             SaveButton.IsEnabled = _writable;
@@ -98,7 +96,7 @@ public sealed partial class NoteWindow : Window
 
     private void Editor_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_document is null)
+        if (_draft is null)
         {
             return;
         }
@@ -106,7 +104,7 @@ public sealed partial class NoteWindow : Window
         StatusTextBlock.Text = string.Empty;
         UpdateBodySizeStatus();
         _autoSaveTimer.Stop();
-        if (!string.Equals(Editor.Text, _savedText, StringComparison.Ordinal))
+        if (_draft.IsDirty(Editor.Text))
         {
             _autoSaveTimer.Start();
         }
@@ -140,13 +138,14 @@ public sealed partial class NoteWindow : Window
 
     private async Task<bool> SaveAsync()
     {
-        if (_document is null || _saving || !_writable)
+        NoteDraft? draft = _draft;
+        if (draft is null || _saving || !_writable)
         {
             return false;
         }
 
         string text = Editor.Text;
-        if (string.Equals(text, _savedText, StringComparison.Ordinal))
+        if (!draft.IsDirty(text))
         {
             StatusTextBlock.Text = Strings.Get("NoteWindowSaved");
             return true;
@@ -162,13 +161,7 @@ public sealed partial class NoteWindow : Window
         _saving = true;
         try
         {
-            NoteDocument updated = await store.UpdateNoteAsync(
-                _noteId,
-                body: text,
-                expectedUpdated: _document.Summary.Updated,
-                expectedHash: _document.ContentHash);
-            _document = updated;
-            _savedText = updated.Body;
+            NoteDocument updated = await draft.SaveAsync(store, text);
             TitleTextBlock.Text = NoteTitle.Display(updated.Summary.Title);
             StatusTextBlock.Text = Strings.Get("NoteWindowSaved");
             UpdateBodySizeStatus();
@@ -181,12 +174,7 @@ public sealed partial class NoteWindow : Window
             // 重复撞同一个旧 revision。编辑器里的本地文本保持不变。
             try
             {
-                NoteDocument? current = await store.ReadNoteAsync(_noteId);
-                if (current is not null)
-                {
-                    _document = current;
-                    _savedText = current.Body;
-                }
+                await draft.RebaseAsync(store);
             }
             catch (Exception exception)
             {
@@ -259,8 +247,7 @@ public sealed partial class NoteWindow : Window
             return;
         }
 
-        if (_document is null ||
-            string.Equals(Editor.Text, _savedText, StringComparison.Ordinal))
+        if (_draft is null || !_draft.IsDirty(Editor.Text))
         {
             return;
         }
@@ -283,8 +270,7 @@ public sealed partial class NoteWindow : Window
 
     private async Task<bool> ConfirmCloseAsync()
     {
-        if (_document is null ||
-            string.Equals(Editor.Text, _savedText, StringComparison.Ordinal))
+        if (_draft is null || !_draft.IsDirty(Editor.Text))
         {
             return true;
         }
