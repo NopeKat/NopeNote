@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using NopeNote.Core.Security;
 using NopeNote.Windows.Helpers;
 using System;
 using System.Threading.Tasks;
@@ -57,7 +58,7 @@ internal sealed class AppLockGate
                 return false;
             }
 
-            if (PasswordHasher.Verify(input.Password, _settings.AppLockSalt, _settings.AppLockHash))
+            if (PasswordHash.Verify(input.Password, _settings.AppLockSalt, _settings.AppLockHash))
             {
                 return true;
             }

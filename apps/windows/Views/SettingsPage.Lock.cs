@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using NopeNote.Core.Security;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
 using NopeNote.Windows.Services;
@@ -111,7 +112,7 @@ public sealed partial class SettingsPage : Page
                 continue;
             }
 
-            (string salt, string hash) = PasswordHasher.Create(value);
+            (string salt, string hash) = PasswordHash.Create(value);
             _services.Settings.AppLockSalt = salt;
             _services.Settings.AppLockHash = hash;
             _services.Settings.Save();
