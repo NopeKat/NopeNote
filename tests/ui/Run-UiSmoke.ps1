@@ -34,6 +34,7 @@ $script:realSettingsHash = if (Test-Path -LiteralPath $realSettingsPath) {
     (Get-FileHash -LiteralPath $realSettingsPath -Algorithm SHA256).Hash
 } else { '' }
 $script:failures = New-Object System.Collections.Generic.List[string]
+$script:keepArtifacts = $false
 $script:process = $null
 $script:root = [System.Windows.Automation.AutomationElement]::RootElement
 
@@ -43,13 +44,58 @@ function Write-Step([string]$name, [scriptblock]$body) {
         Write-Host ("PASS  {0}" -f $name) -ForegroundColor Green
     }
     catch {
-        $script:failures.Add(("{0} -> {1}" -f $name, $_.Exception.Message))
-        Write-Host ("FAIL  {0} -> {1}" -f $name, $_.Exception.Message) -ForegroundColor Red
+        $detail = $_.Exception.Message
+        try {
+            $detail = '{0} [{1}]' -f $detail, (Get-WindowSnapshot)
+        }
+        catch {
+            # 诊断信息只是附属，取不到也不能盖住原始失败。
+        }
+
+        $script:failures.Add(("{0} -> {1}" -f $name, $detail))
+        Save-FailureArtifacts $name
+        Write-Host ("FAIL  {0} -> {1}" -f $name, $detail) -ForegroundColor Red
+    }
+}
+
+# 失败时把窗口截图和诊断文本留在临时目录，脚本收尾时也会保留该目录。
+# 只凭一行报错很难分辨是脚本等错了地方还是窗口真的空了。
+function Save-FailureArtifacts([string]$name) {
+    try {
+        $safeName = $name -replace '[^\w\u4e00-\u9fa5-]', '_'
+        $textPath = Join-Path $workRoot ('fail-' + $safeName + '.txt')
+        Set-Content -LiteralPath $textPath -Value (Get-WindowSnapshot) -Encoding utf8NoBOM
+        $script:keepArtifacts = $true
+
+        $window = Get-AppWindow
+        if ($null -eq $window) {
+            $processCondition = New-Object System.Windows.Automation.PropertyCondition(
+                [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $script:process.Id)
+            $window = $script:root.FindFirst(
+                [System.Windows.Automation.TreeScope]::Children, $processCondition)
+        }
+
+        if ($null -eq $window) { return }
+        $rect = $window.Current.BoundingRectangle
+        if ($rect.Width -le 0 -or $rect.Height -le 0) { return }
+
+        Add-Type -AssemblyName System.Drawing
+        $bitmap = New-Object System.Drawing.Bitmap([int]$rect.Width, [int]$rect.Height)
+        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $graphics.CopyFromScreen([int]$rect.X, [int]$rect.Y, 0, 0, $bitmap.Size)
+        $bitmap.Save((Join-Path $workRoot ('fail-' + $safeName + '.png')),
+            [System.Drawing.Imaging.ImageFormat]::Png)
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }
+    catch {
+        # 截图失败不影响判定结果。
     }
 }
 
 # 每次现找窗口：页面切换后 WinUI 会重建子树，旧引用会变哑。
-# 同一进程下还有不带 XAML 内容的辅助窗口，只认挂载了导航根的那个。
+# 同一进程下还有不带 XAML 内容的辅助窗口，优先认挂载了导航根的那个；
+# 都挂不上时退回主窗口本身，让调用方还能试着把它拉回前台。
 function Get-AppWindow {
     if ($null -eq $script:process) { return $null }
     $processCondition = New-Object System.Windows.Automation.PropertyCondition(
@@ -57,14 +103,17 @@ function Get-AppWindow {
     $navCondition = New-Object System.Windows.Automation.PropertyCondition(
         [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'RootNavigation')
 
+    $fallback = $null
     foreach ($candidate in $script:root.FindAll([System.Windows.Automation.TreeScope]::Children, $processCondition)) {
         if ($candidate.Current.ClassName -ne 'WinUIDesktopWin32WindowClass') { continue }
         if ($null -ne $candidate.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $navCondition)) {
             return $candidate
         }
+
+        if ($null -eq $fallback) { $fallback = $candidate }
     }
 
-    return $null
+    return $fallback
 }
 
 function Find-Element([string]$automationId, [int]$timeoutSeconds = 10) {
@@ -83,14 +132,56 @@ function Find-Element([string]$automationId, [int]$timeoutSeconds = 10) {
 }
 
 # 失败时要能看出当时窗口里到底是什么，否则只能靠猜。
+# 除了元素 id，还带上进程状态、所有顶层窗口和日志尾部：整窗只剩标题栏按钮
+# 这种情况，多半要连日志一起看。
 function Get-WindowSnapshot {
+    $lines = New-Object System.Collections.Generic.List[string]
+    if ($null -ne $script:process) {
+        $lines.Add(("pid={0} exited={1} exitCode={2}" -f $script:process.Id, $script:process.HasExited,
+                $(if ($script:process.HasExited) { $script:process.ExitCode } else { 'n/a' })))
+        $processCondition = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $script:process.Id)
+        foreach ($candidate in $script:root.FindAll([System.Windows.Automation.TreeScope]::Children, $processCondition)) {
+            $count = $candidate.FindAll(
+                [System.Windows.Automation.TreeScope]::Descendants,
+                [System.Windows.Automation.Condition]::TrueCondition).Count
+            $state = 'n/a'
+            try {
+                $state = $candidate.GetCurrentPattern(
+                    [System.Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState
+            }
+            catch {
+            }
+
+            $lines.Add(("window name='{0}' class={1} children={2} state={3} offscreen={4}" -f
+                    $candidate.Current.Name, $candidate.Current.ClassName, $count, $state,
+                    $candidate.Current.IsOffscreen))
+        }
+
+        if (-not $script:process.HasExited) {
+            $lines.Add(("responding={0} cpu={1}" -f $script:process.Responding, $script:process.CPU))
+        }
+    }
+
     $window = Get-AppWindow
-    if ($null -eq $window) { return '没有窗口' }
-    $all = $window.FindAll(
-        [System.Windows.Automation.TreeScope]::Descendants,
-        [System.Windows.Automation.Condition]::TrueCondition)
-    $ids = @($all | ForEach-Object { $_.Current.AutomationId } | Where-Object { $_ } | Select-Object -First 30)
-    return ("title={0} count={1} ids={2}" -f $window.Current.Name, $all.Count, ($ids -join ','))
+    if ($null -ne $window) {
+        $all = $window.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.Condition]::TrueCondition)
+        $ids = @($all | ForEach-Object { $_.Current.AutomationId } | Where-Object { $_ } | Select-Object -First 30)
+        $lines.Add(("main count={0} ids={1}" -f $all.Count, ($ids -join ',')))
+    }
+    else {
+        $lines.Add('main 没有窗口')
+    }
+
+    $logPath = Join-Path $env:LOCALAPPDATA 'NopeNote\logs\nopenote.log'
+    if (Test-Path -LiteralPath $logPath) {
+        $tail = Get-Content -LiteralPath $logPath -Tail 6 -ErrorAction SilentlyContinue
+        $lines.Add('log: ' + (($tail | ForEach-Object { $_.Trim() }) -join ' | '))
+    }
+
+    return ($lines -join ' ;; ')
 }
 
 function Find-ChildByType($element, $controlType, [int]$timeoutSeconds = 10) {
@@ -176,8 +267,12 @@ try {
     Write-Step '主窗口出现' {
         Wait-Until {
             $window = Get-AppWindow
-            $null -ne $window -and $window.Current.Name -eq 'NopeNote'
-        } '主窗口标题为 NopeNote' 30
+            if ($null -eq $window -or $window.Current.Name -ne 'NopeNote') { return $false }
+            # 标题栏按钮之外还要有真正的页面内容，避免把半建好的窗口当成就绪。
+            $window.FindAll(
+                [System.Windows.Automation.TreeScope]::Descendants,
+                [System.Windows.Automation.Condition]::TrueCondition).Count -gt 8
+        } '主窗口标题为 NopeNote 且已渲染页面内容' 30
     }
 
     Write-Step 'Notes 页加载完成' {
@@ -255,12 +350,21 @@ try {
     }
 }
 finally {
+    # 默认失败也收掉进程；排障时设 NN_UI_KEEP_APP=1 可以把失败的窗口留在屏幕上。
+    $keepApp = $env:NN_UI_KEEP_APP -eq '1'
     if ($null -ne $script:process -and -not $script:process.HasExited) {
-        $script:process.Kill($true)
-        $script:process.WaitForExit(5000) | Out-Null
+        if ($script:failures.Count -eq 0 -or -not $keepApp) {
+            $script:process.Kill($true)
+            $script:process.WaitForExit(5000) | Out-Null
+        }
+        else {
+            Write-Host ("失败，应用进程保留 pid={0}" -f $script:process.Id) -ForegroundColor Yellow
+        }
     }
 
-    Get-Process -Name 'NopeNote.Windows' -ErrorAction SilentlyContinue | Stop-Process -Force
+    if ($script:failures.Count -eq 0 -or -not $keepApp) {
+        Get-Process -Name 'NopeNote.Windows' -ErrorAction SilentlyContinue | Stop-Process -Force
+    }
 
     $nowHash = if (Test-Path -LiteralPath $realSettingsPath) {
         (Get-FileHash -LiteralPath $realSettingsPath -Algorithm SHA256).Hash
@@ -270,7 +374,7 @@ finally {
         $script:failures.Add('真实设置文件内容发生变化')
     }
 
-    if ($KeepVault) {
+    if ($KeepVault -or $script:keepArtifacts) {
         Write-Host ("临时目录保留在 {0}" -f $workRoot)
     }
     else {
