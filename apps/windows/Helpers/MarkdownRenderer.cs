@@ -1,26 +1,19 @@
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using NopeNote.Core.Notes;
-using NopeNote.Core.Vault;
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text.RegularExpressions;
-using Windows.System;
 
 namespace NopeNote.Windows.Helpers;
 
 /// <summary>
 /// Small Markdown renderer for the preview pane: headings, emphasis, lists,
 /// checkboxes, quotes, code fences, tables and local images.
+/// 这里只做逐行分派与空状态；每一类块自己一个部分文件。
 /// </summary>
-internal static class MarkdownRenderer
+internal static partial class MarkdownRenderer
 {
-
     internal static UIElement Render(string markdown, string vaultPath)
     {
         var panel = new StackPanel { Spacing = 6 };
@@ -67,25 +60,7 @@ internal static class MarkdownRenderer
             string trimmed = line.TrimStart();
             if (trimmed.StartsWith('#'))
             {
-                int level = 0;
-                while (level < trimmed.Length && trimmed[level] == '#')
-                {
-                    level++;
-                }
-
-                string heading = trimmed[level..].Trim();
-                if (heading.Length > 0 && level <= 6)
-                {
-                    panel.Children.Add(new TextBlock
-                    {
-                        Text = heading,
-                        FontSize = level switch { 1 => 24, 2 => 20, 3 => 17, _ => 15 },
-                        FontWeight = FontWeights.SemiBold,
-                        TextWrapping = TextWrapping.Wrap,
-                        Margin = new Thickness(0, level <= 2 ? 10 : 4, 0, 2),
-                    });
-                }
-
+                AddHeading(panel, trimmed);
                 index++;
                 continue;
             }
@@ -140,236 +115,28 @@ internal static class MarkdownRenderer
         return panel;
     }
 
-    private static int AddCodeBlock(StackPanel panel, string[] lines, int start)
+    private static void AddHeading(StackPanel panel, string trimmed)
     {
-        int end = start + 1;
-        while (end < lines.Length && !lines[end].TrimStart().StartsWith("```", StringComparison.Ordinal))
+        int level = 0;
+        while (level < trimmed.Length && trimmed[level] == '#')
         {
-            end++;
+            level++;
         }
 
-        string code = string.Join("\n", lines[(start + 1)..end]);
-        TextBlock text = new()
+        string heading = trimmed[level..].Trim();
+        if (heading.Length == 0 || level > 6)
         {
-            Text = code.Length == 0 ? " " : code,
-            FontFamily = new FontFamily("Consolas"),
-            FontSize = 13,
-            IsTextSelectionEnabled = true,
-            TextWrapping = TextWrapping.Wrap,
-        };
-
-        panel.Children.Add(new Border
-        {
-            Background = ResourceBrush("CardBackgroundFillColorSecondaryBrush"),
-            BorderBrush = ResourceBrush("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(12, 10, 12, 10),
-            Child = text,
-        });
-
-        return Math.Min(end + 1, lines.Length);
-    }
-
-    private static int AddTable(StackPanel panel, string[] lines, int start)
-    {
-        string[] headers = MarkdownSyntax.SplitTableRow(lines[start]);
-        int end = start + 2;
-        var rows = new List<string[]>();
-        while (end < lines.Length && lines[end].IndexOf('|') >= 0)
-        {
-            rows.Add(MarkdownSyntax.SplitTableRow(lines[end]));
-            end++;
-        }
-
-        Grid grid = new() { ColumnSpacing = 0, RowSpacing = 0 };
-        for (int column = 0; column < headers.Length; column++)
-        {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        }
-
-        for (int row = 0; row <= rows.Count; row++)
-        {
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        }
-
-        for (int column = 0; column < headers.Length; column++)
-        {
-            AddCell(grid, column, 0, headers[column], isHeader: true);
-        }
-
-        for (int row = 0; row < rows.Count; row++)
-        {
-            for (int column = 0; column < headers.Length; column++)
-            {
-                string value = column < rows[row].Length ? rows[row][column] : string.Empty;
-                AddCell(grid, column, row + 1, value, isHeader: false);
-            }
-        }
-
-        panel.Children.Add(new Border
-        {
-            BorderBrush = ResourceBrush("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Child = grid,
-        });
-
-        return end;
-    }
-
-    private static void AddCell(Grid grid, int column, int row, string value, bool isHeader)
-    {
-        TextBlock text = BuildInline(value);
-        text.Padding = new Thickness(8, 5, 8, 5);
-        text.FontWeight = isHeader ? FontWeights.SemiBold : FontWeights.Normal;
-
-        Border cell = new()
-        {
-            BorderBrush = ResourceBrush("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(0, 0, column == 0 ? 0 : 1, row == 0 ? 0 : 1),
-            Background = isHeader ? ResourceBrush("CardBackgroundFillColorSecondaryBrush") : null,
-            Child = text,
-        };
-
-        Grid.SetColumn(cell, column);
-        Grid.SetRow(cell, row);
-        grid.Children.Add(cell);
-    }
-
-    private static void AddCheckItem(StackPanel panel, bool done, string text)
-    {
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        stack.Children.Add(new TextBlock
-        {
-            Text = done ? "☑" : "☐",
-            FontSize = 14,
-            VerticalAlignment = VerticalAlignment.Center,
-            Foreground = ResourceBrush("TextFillColorSecondaryBrush"),
-        });
-
-        TextBlock label = BuildInline(text);
-        label.Opacity = done ? 0.6 : 1.0;
-        stack.Children.Add(label);
-        panel.Children.Add(stack);
-    }
-
-    private static void AddImage(StackPanel panel, string vaultPath, string relativePath, string alt)
-    {
-        string? localPath = NoteLinks.ResolveVaultPath(vaultPath, relativePath);
-
-        if (localPath is null || !File.Exists(localPath))
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = string.IsNullOrWhiteSpace(alt) ? relativePath : alt,
-                Foreground = ResourceBrush("TextFillColorSecondaryBrush"),
-                TextWrapping = TextWrapping.Wrap,
-            });
             return;
         }
 
-        var bitmap = new BitmapImage(new Uri("file:///" + localPath.Replace('\\', '/')));
-        panel.Children.Add(new Image
+        panel.Children.Add(new TextBlock
         {
-            Source = bitmap,
-            Stretch = Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            MaxHeight = 360,
-        });
-    }
-
-    private static void AddFileLink(StackPanel panel, string vaultPath, string text, string relativePath)
-    {
-        string? localPath = NoteLinks.ResolveVaultPath(vaultPath, relativePath);
-
-        HyperlinkButton link = new()
-        {
-            Content = text,
-            Padding = new Thickness(0),
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-
-        link.Click += async (_, _) =>
-        {
-            if (localPath is not null && File.Exists(localPath))
-            {
-                await Launcher.LaunchFileAsync(
-                    await global::Windows.Storage.StorageFile.GetFileFromPathAsync(localPath));
-            }
-        };
-
-        panel.Children.Add(link);
-    }
-
-    private static TextBlock AddParagraph(StackPanel panel, string text, Thickness margin)
-    {
-        TextBlock block = BuildInline(text);
-        block.Margin = margin;
-        panel.Children.Add(block);
-        return block;
-    }
-
-    private static TextBlock BuildInline(string text)
-    {
-        TextBlock block = new()
-        {
+            Text = heading,
+            FontSize = level switch { 1 => 24, 2 => 20, 3 => 17, _ => 15 },
+            FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap,
-            IsTextSelectionEnabled = true,
-            LineHeight = 20,
-        };
-
-        foreach (MarkdownInlineSegment segment in MarkdownInline.Tokenize(text))
-        {
-            switch (segment.Kind)
-            {
-                case MarkdownInlineKind.Bold:
-                    block.Inlines.Add(new Run
-                    {
-                        Text = segment.Text,
-                        FontWeight = FontWeights.SemiBold,
-                    });
-                    break;
-                case MarkdownInlineKind.Italic:
-                    block.Inlines.Add(new Run
-                    {
-                        Text = segment.Text,
-                        FontStyle = global::Windows.UI.Text.FontStyle.Italic,
-                    });
-                    break;
-                case MarkdownInlineKind.Code:
-                    block.Inlines.Add(new Run
-                    {
-                        Text = segment.Text,
-                        FontFamily = new FontFamily("Consolas"),
-                        Foreground = ResourceBrush("AccentTextFillColorPrimaryBrush"),
-                    });
-                    break;
-                case MarkdownInlineKind.Link:
-                    Hyperlink hyperlink = new();
-                    hyperlink.Inlines.Add(new Run { Text = segment.Text });
-                    if (segment.Target is not null &&
-                        segment.Target.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                    {
-                        hyperlink.NavigateUri = new Uri(segment.Target);
-                    }
-
-                    block.Inlines.Add(hyperlink);
-                    break;
-                case MarkdownInlineKind.WikiLink:
-                    block.Inlines.Add(new Run
-                    {
-                        Text = segment.Text,
-                        Foreground = ResourceBrush("AccentTextFillColorPrimaryBrush"),
-                    });
-                    break;
-                default:
-                    block.Inlines.Add(new Run { Text = segment.Text });
-                    break;
-            }
-        }
-
-        return block;
+            Margin = new Thickness(0, level <= 2 ? 10 : 4, 0, 2),
+        });
     }
 
     private static Brush ResourceBrush(string key)
