@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace NopeNote.Windows.Views;
 
-public sealed partial class NotesPage : Page
+public sealed partial class NotesPage : INoteMetadataObserver
 {
     private void UpdateMetadataBar(Note? note)
     {
@@ -58,14 +58,11 @@ public sealed partial class NotesPage : Page
             return;
         }
 
-        string tagsText = TagsEditor.Text;
-        string folderText = FolderEditor.Text;
-        bool pinInput = PinCheckBox.IsChecked == true;
-        List<string> tags = NoteTags.Parse(tagsText);
-        bool pinned = pinInput;
-        string folder = NoteFolders.Normalize(folderText);
-        if (NoteTags.Equal(note.Tags, tags) && pinned == note.IsPinned &&
-            string.Equals(folder, note.Folder, StringComparison.OrdinalIgnoreCase))
+        NoteMetadataInput input = new(
+            TagsEditor.Text,
+            FolderEditor.Text,
+            PinCheckBox.IsChecked == true);
+        if (input.Matches(note))
         {
             return;
         }
@@ -77,76 +74,67 @@ public sealed partial class NotesPage : Page
             return;
         }
 
+        await new NoteMetadataWriter(store, this).SaveAsync(note, input);
+    }
+
+    void INoteMetadataObserver.Saved(Note note)
+    {
+        Bindings.Update();
+        UpdateMetadataBar(note);
+        MarkDataChanged();
+        RefreshNotes();
+        SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaved");
+    }
+
+    void INoteMetadataObserver.ReloadFailed(Exception exception)
+    {
+        FileLog.Warn($"metadata conflict reload failed: {exception.Message}");
+        ShowError(
+            Strings.Get("NotesLoadFailedTitle"),
+            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            RetryOperation.None,
+            null);
+    }
+
+    void INoteMetadataObserver.NoteGone(Note note)
+    {
+        ClearSelection(persist: false);
+        ShowError(
+            Strings.Get("NotesNoteDeletedTitle"),
+            Strings.Get("NotesNoteDeletedMessage"),
+            RetryOperation.None,
+            null);
+    }
+
+    void INoteMetadataObserver.Conflict(
+        Note note,
+        VaultConflictException conflict,
+        NoteMetadataInput input)
+    {
+        Bindings.Update();
+        _isUpdatingMetadata = true;
         try
         {
-            NoteDocument updated = await store.UpdateNoteAsync(
-                note.Id,
-                tags: tags,
-                pinned: pinned,
-                expectedUpdated: note.Updated,
-                expectedHash: note.ContentHash,
-                folder: folder);
-            note.ApplyRestoredDocument(updated);
-            Bindings.Update();
-            UpdateMetadataBar(note);
-            MarkDataChanged();
-            RefreshNotes();
-            SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaved");
+            TagsEditor.Text = input.TagsText;
+            RefreshFolderEditor(input.FolderText);
+            PinCheckBox.IsChecked = input.Pinned;
         }
-        catch (VaultConflictException conflict)
+        finally
         {
-            NoteDocument? current;
-            try
-            {
-                current = await store.ReadNoteAsync(note.Id);
-            }
-            catch (Exception exception)
-            {
-                FileLog.Warn($"metadata conflict reload failed: {exception.Message}");
-                ShowError(
-                    Strings.Get("NotesLoadFailedTitle"),
-                    $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
-                    RetryOperation.None,
-                    null);
-                return;
-            }
-
-            if (current is null)
-            {
-                ClearSelection(persist: false);
-                ShowError(
-                    Strings.Get("NotesNoteDeletedTitle"),
-                    Strings.Get("NotesNoteDeletedMessage"),
-                    RetryOperation.None,
-                    null);
-                return;
-            }
-
-            note.ApplyRestoredDocument(current);
-            Bindings.Update();
-            _isUpdatingMetadata = true;
-            try
-            {
-                TagsEditor.Text = tagsText;
-                RefreshFolderEditor(folderText);
-                PinCheckBox.IsChecked = pinInput;
-            }
-            finally
-            {
-                _isUpdatingMetadata = false;
-            }
-
-            ShowConflict(conflict);
+            _isUpdatingMetadata = false;
         }
-        catch (Exception exception)
-        {
-            UpdateMetadataBar(note);
-            ShowError(
-                Strings.Get("NotesMetadataFailedTitle"),
-                $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
-                RetryOperation.None,
-                null);
-        }
+
+        ShowConflict(conflict);
+    }
+
+    void INoteMetadataObserver.Failed(Note note, Exception exception)
+    {
+        UpdateMetadataBar(note);
+        ShowError(
+            Strings.Get("NotesMetadataFailedTitle"),
+            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            RetryOperation.None,
+            null);
     }
 
 }
