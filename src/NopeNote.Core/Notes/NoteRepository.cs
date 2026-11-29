@@ -1,28 +1,29 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
-using NopeNote.Windows.Helpers;
 
-namespace NopeNote.Windows.Services;
+namespace NopeNote.Core.Notes;
 
 /// <summary>
 /// 笔记读写的编排点：扫描摘要、按需读正文、保存、删除、冲突重基。
-/// 模型只保留状态与通知，页面与保存队列只负责调用；这一层不碰任何界面对象。
+/// 模型只保留状态与通知，宿主只负责调用；这一层不碰任何界面对象。
 /// </summary>
 public static class NoteRepository
 {
     /// <summary>新建只在内存里的草稿；首次保存时才写入仓库。</summary>
-    public static Note CreateDraft(string folder)
+    public static Note CreateDraft(INoteDisplayText displayText, string folder)
     {
-        Note note = new Note(NoteDisplayText.Instance);
+        Note note = new Note(displayText);
         note.Folder = folder;
         return note;
     }
 
     /// <summary>只读摘要建列表；正文留到打开笔记或用查询需要时再读。</summary>
-    public static async Task<IReadOnlyList<Note>> LoadAsync(IVaultStore store, NoteSearchIndex index)
+    public static async Task<IReadOnlyList<Note>> LoadAsync(
+        IVaultStore store,
+        INoteIndex index,
+        INoteDisplayText displayText)
     {
         NoteScanResult scan = await store.ScanNotesAsync();
         index.Configure(store.RootPath, scan.Notes.Count);
@@ -33,7 +34,7 @@ public static class NoteRepository
         foreach (NoteSummary summary in scan.Notes)
         {
             seen.Add(summary.Id);
-            notes.Add(Note.FromSummary(summary, index, NoteDisplayText.Instance));
+            notes.Add(Note.FromSummary(summary, index, displayText));
         }
 
         index.Prune(seen);

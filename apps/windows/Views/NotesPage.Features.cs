@@ -695,7 +695,9 @@ public sealed partial class NotesPage
             return;
         }
 
-        Note note = NoteRepository.CreateDraft(NormalizeFolder(folder));
+        Note note = NoteRepository.CreateDraft(
+            NoteDisplayText.Instance,
+            NormalizeFolder(folder));
         note.Text = body;
 
         ViewModel.Add(note);

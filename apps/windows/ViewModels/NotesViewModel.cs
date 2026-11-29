@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
+using NopeNote.Windows.Helpers;
 using NopeNote.Windows.Services;
 
 namespace NopeNote.Windows.ViewModels;
@@ -115,7 +116,10 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         try
         {
             var loaded = new List<Note>();
-            IReadOnlyList<Note> notes = await NoteRepository.LoadAsync(Store, index);
+            IReadOnlyList<Note> notes = await NoteRepository.LoadAsync(
+                Store,
+                index,
+                NoteDisplayText.Instance);
             foreach (Note note in notes)
             {
                 loaded.Add(note);

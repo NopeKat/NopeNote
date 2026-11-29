@@ -669,7 +669,9 @@ public sealed partial class NotesPage : Page
             return;
         }
 
-        Note note = NoteRepository.CreateDraft(ViewModel.FolderFilter ?? string.Empty);
+        Note note = NoteRepository.CreateDraft(
+            NoteDisplayText.Instance,
+            ViewModel.FolderFilter ?? string.Empty);
         if (ViewModel.TagFilter is not null)
         {
             TagFilterComboBox.SelectedIndex = 0;

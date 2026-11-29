@@ -14,7 +14,7 @@ namespace NopeNote.Windows.Services;
 /// past 2000 notes or lives on a network share (spec 14.5). It only speeds up loading;
 /// every hit is validated against the note's updated stamp and a miss falls back to a real read.
 /// </summary>
-public sealed class NoteSearchIndex : INoteBodyCache
+public sealed class NoteSearchIndex : INoteIndex
 {
     public const int NoteThreshold = 2000;
 
