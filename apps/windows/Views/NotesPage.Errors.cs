@@ -97,7 +97,7 @@ public sealed partial class NotesPage : Page
     }
 
     private void ShowConflict(VaultConflictException conflict)    {
-        string path = ConflictNotice.ResolvePath(conflict.ConflictPath, ViewModel.Store.RootPath);
+        string path = NoteConflictPath.Resolve(conflict.ConflictPath, ViewModel.Store.RootPath);
         ShowError(
             Strings.Get("NotesConflictTitle"),
             Strings.Format("NotesConflictMessage", path),

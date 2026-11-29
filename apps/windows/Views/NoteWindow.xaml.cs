@@ -191,7 +191,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
 
     private void ShowConflict(string conflictPath, string vaultRoot)
     {
-        string fullPath = ConflictNotice.ResolvePath(conflictPath, vaultRoot);
+        string fullPath = NoteConflictPath.Resolve(conflictPath, vaultRoot);
         _conflictPath = fullPath;
         ErrorTextBlock.Text = Strings.Format("NoteWindowConflict", fullPath);
         ErrorTextBlock.Visibility = Visibility.Visible;
