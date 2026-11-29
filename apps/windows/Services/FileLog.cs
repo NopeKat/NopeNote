@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace NopeNote.Windows.Helpers;
+namespace NopeNote.Windows.Services;
 
 /// <summary>
 /// One rolling log file under <c>%LOCALAPPDATA%\NopeNote\logs</c>, capped at 1 MB with

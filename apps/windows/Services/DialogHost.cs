@@ -3,7 +3,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NopeNote.Windows.Helpers;
+namespace NopeNote.Windows.Services;
 
 /// <summary>Serializes ContentDialog calls across the app. WinUI throws when a
 /// second dialog is shown while one is already open; waiting here turns that

@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using NopeNote.Windows.Services;
 using System.Text.Json.Serialization;
 
 namespace NopeNote.Windows.Helpers;
