@@ -1,8 +1,7 @@
 using Microsoft.UI.Xaml;
 using System;
 using System.IO;
-using System.Security.Cryptography;
-using System.Text.Json;
+using NopeNote.Core.Notes;
 using NopeNote.Windows.Services;
 using System.Text.Json.Serialization;
 
@@ -10,7 +9,7 @@ namespace NopeNote.Windows.Helpers;
 
 public sealed class SettingsHelper
 {
-    private readonly string _settingsPath;
+    private readonly SettingsFile _file;
 
     public ElementTheme SelectedAppTheme { get; set; } = ElementTheme.Default;
 
@@ -47,7 +46,7 @@ public sealed class SettingsHelper
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "NopeNote");
         Directory.CreateDirectory(folder);
-        _settingsPath = Path.Combine(folder, "settings.json");
+        _file = new SettingsFile(Path.Combine(folder, "settings.json"));
         Load();
         EnsureDeviceId();
     }
@@ -102,7 +101,7 @@ public sealed class SettingsHelper
 
     private void WriteNow()
     {
-        SettingsDto dto = new()
+        _file.Write(new SettingsDto
         {
             SelectedAppTheme = SelectedAppTheme,
             VaultPath = VaultPath,
@@ -114,36 +113,8 @@ public sealed class SettingsHelper
             VerboseLogging = VerboseLogging,
             WindowWidth = WindowWidth,
             WindowHeight = WindowHeight,
-        };
-        string json = JsonSerializer.Serialize(dto, SettingsJsonContext.Default.SettingsDto);
-        string tempPath = _settingsPath + ".tmp";
-
-        try
-        {
-            File.WriteAllText(tempPath, json);
-            if (File.Exists(_settingsPath))
-            {
-                File.Replace(tempPath, _settingsPath, destinationBackupFileName: null);
-            }
-            else
-            {
-                File.Move(tempPath, _settingsPath);
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Keep the in-memory settings when the file is locked or the disk is full.
-            FileLog.Error("settings write failed", exception);
-            try
-            {
-                File.Delete(tempPath);
-            }
-            catch (Exception)
-            {
-            }
-        }
+        });
     }
-
     private void EnsureDeviceId()
     {
         if (IsValidDeviceId(DeviceId))
@@ -162,71 +133,37 @@ public sealed class SettingsHelper
         }
     }
 
-    private static bool IsValidDeviceId(string? value)
-    {
-        if (value is null || value.Length != 8)
-        {
-            return false;
-        }
+    private static bool IsValidDeviceId(string? value) => DeviceIdentity.IsValid(value);
 
-        foreach (char character in value)
-        {
-            bool digit = character >= '0' && character <= '9';
-            bool lowerCase = character >= 'a' && character <= 'z';
-            if (!digit && !lowerCase)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static string GenerateDeviceId()
-    {
-        const string Alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
-        char[] buffer = new char[8];
-        for (int index = 0; index < buffer.Length; index++)
-        {
-            buffer[index] = Alphabet[RandomNumberGenerator.GetInt32(Alphabet.Length)];
-        }
-
-        return new string(buffer);
-    }
+    private static string GenerateDeviceId() => DeviceIdentity.Generate();
 
     private void Load()
     {
-        if (!File.Exists(_settingsPath))
+        if (!_file.Exists)
         {
             return;
         }
 
-        try
+        SettingsDto? dto = _file.Read();
+        if (dto is null)
         {
-            SettingsDto? dto = JsonSerializer.Deserialize(
-                File.ReadAllText(_settingsPath),
-                SettingsJsonContext.Default.SettingsDto);
-
-            if (dto is not null)
-            {
-                SelectedAppTheme = dto.SelectedAppTheme;
-                LegacyImportDone = dto.LegacyImportDone;
-                SelectedAppLanguage = dto.SelectedAppLanguage ?? string.Empty;
-                AppLockSalt = dto.AppLockSalt ?? string.Empty;
-                AppLockHash = dto.AppLockHash ?? string.Empty;
-                DeviceId = dto.DeviceId ?? string.Empty;
-                VerboseLogging = dto.VerboseLogging;
-                WindowWidth = dto.WindowWidth;
-                WindowHeight = dto.WindowHeight;
-                if (!string.IsNullOrWhiteSpace(dto.VaultPath))
-                {
-                    VaultPath = dto.VaultPath;
-                }
-            }
-        }
-        catch (JsonException)
-        {
+            // 坏文件按默认主题起步，其余保持构造里的默认值。
             SelectedAppTheme = ElementTheme.Default;
+            return;
+        }
+
+        SelectedAppTheme = dto.SelectedAppTheme;
+        LegacyImportDone = dto.LegacyImportDone;
+        SelectedAppLanguage = dto.SelectedAppLanguage ?? string.Empty;
+        AppLockSalt = dto.AppLockSalt ?? string.Empty;
+        AppLockHash = dto.AppLockHash ?? string.Empty;
+        DeviceId = dto.DeviceId ?? string.Empty;
+        VerboseLogging = dto.VerboseLogging;
+        WindowWidth = dto.WindowWidth;
+        WindowHeight = dto.WindowHeight;
+        if (!string.IsNullOrWhiteSpace(dto.VaultPath))
+        {
+            VaultPath = dto.VaultPath;
         }
     }
 }
