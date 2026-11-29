@@ -116,7 +116,7 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         try
         {
             var loaded = new List<Note>();
-            IReadOnlyList<Note> notes = await Note.LoadAllAsync(Store, index);
+            IReadOnlyList<Note> notes = await NoteRepository.LoadAsync(Store, index);
             foreach (Note note in notes)
             {
                 loaded.Add(note);
@@ -204,7 +204,7 @@ public sealed class NotesViewModel : INotifyPropertyChanged
             foreach (Note note in candidates)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await note.EnsureBodyAsync(Store);
+                await NoteRepository.EnsureBodyAsync(note, Store);
                 done++;
                 if (done % ProgressStep == 0)
                 {

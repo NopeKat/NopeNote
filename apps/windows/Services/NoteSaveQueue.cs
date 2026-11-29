@@ -89,7 +89,7 @@ public sealed class NoteSaveQueue
                 try
                 {
                     bool hadUnsavedChanges = current.HasUnsavedChanges;
-                    await current.SaveAsync(store());
+                    await NoteRepository.SaveAsync(current, store());
 
                     _observer.NoteSaved(current, hadUnsavedChanges);
                 }
@@ -101,7 +101,7 @@ public sealed class NoteSaveQueue
                     // 之后每次保存都拿着过期 token 再冲突一次。
                     try
                     {
-                        await current.RefreshBaseAsync(store());
+                        await NoteRepository.RefreshBaseAsync(current, store());
                     }
                     catch (Exception exception)
                     {

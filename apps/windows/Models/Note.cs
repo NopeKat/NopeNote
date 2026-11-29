@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using NopeNote.Core.Notes;
-using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
 using NopeNote.Windows.Services;
 
@@ -14,6 +12,7 @@ namespace NopeNote.Windows.Models;
 
 /// <summary>
 /// UI adapter for a vault note. A draft exists only in memory until its first save.
+/// 读写编排在 <see cref="NoteRepository"/>；这里只保留数据、草稿状态与属性通知。
 /// </summary>
 public sealed class Note : INotifyPropertyChanged
 {
@@ -163,64 +162,34 @@ public sealed class Note : INotifyPropertyChanged
 
     public bool HasUnsavedChanges => IsDraft || _draft.IsDirty(Text);
 
-    /// <summary>Builds the list from summaries only; bodies are read when a note is
-    /// opened or when a query needs to search the text.</summary>
-    public static async Task<IReadOnlyList<Note>> LoadAllAsync(IVaultStore store, NoteSearchIndex index)
+    /// <summary>读写编排要用到的草稿状态；不对外暴露。</summary>
+    internal NoteDraft Draft => _draft;
+
+    /// <summary>正文缓存与索引；只由仓储编排读取。</summary>
+    internal NoteSearchIndex? Index => _index;
+
+    /// <summary>把扫描得到的摘要包成一个只有摘要、正文待读的笔记。</summary>
+    internal static Note FromSummary(NoteSummary summary, NoteSearchIndex index)
     {
-        NoteScanResult scan = await store.ScanNotesAsync();
-        index.Configure(store.RootPath, scan.Notes.Count);
-
-        var notes = new List<Note>(scan.Notes.Count);
-        var seen = new HashSet<Guid>();
-
-        foreach (NoteSummary summary in scan.Notes)
-        {
-            seen.Add(summary.Id);
-            notes.Add(new Note(
-                summary.Id,
-                string.Empty,
-                summary.Title,
-                summary.Tags,
-                summary.Pinned,
-                summary.Folder,
-                summary.Updated,
-                bodyLoaded: false,
-                index: index));
-        }
-
-        index.Prune(seen);
-        _ = index.SaveAsync();
-        return notes;
+        return new Note(
+            summary.Id,
+            string.Empty,
+            summary.Title,
+            summary.Tags,
+            summary.Pinned,
+            summary.Folder,
+            summary.Updated,
+            bodyLoaded: false,
+            index: index);
     }
 
-    /// <summary>Reads the body once (cache first) and refreshes the summary fields
-    /// from the document when the file was read.</summary>
-    public async Task EnsureBodyAsync(IVaultStore store)
+    /// <summary>
+    /// 正文读出后同步摘要字段。传 null 表示只拿到了缓存正文，需要按缓存重建草稿基准。
+    /// </summary>
+    internal void ApplyLoadedBody(string body, string contentHash, NoteDocument? document)
     {
-        if (_bodyLoaded)
-        {
-            return;
-        }
-
-        string? cachedBody = _index?.TryGetBody(Id, _updated);
-        string? cachedHash = _index?.TryGetContentHash(Id, _updated);
-        NoteDocument? document = null;
-
-        if (cachedBody is null || cachedHash is null)
-        {
-            document = await store.ReadNoteAsync(Id);
-            if (document is null)
-            {
-                return;
-            }
-
-            cachedBody = document.Body;
-            cachedHash = document.ContentHash;
-            _index?.Remember(Id, document.Summary.Updated, document.Body, document.ContentHash);
-        }
-
-        _text = cachedBody;
-        _excerpt = BuildExcerpt(cachedBody);
+        _text = body;
+        _excerpt = BuildExcerpt(body);
         if (document is not null)
         {
             _draft.Accept(document);
@@ -232,7 +201,7 @@ public sealed class Note : INotifyPropertyChanged
         }
         else
         {
-            _draft = NoteDraft.Resume(Id, cachedBody, _updated, cachedHash);
+            _draft = NoteDraft.Resume(Id, body, _updated, contentHash);
         }
 
         _bodyLoaded = true;
@@ -244,6 +213,34 @@ public sealed class Note : INotifyPropertyChanged
         OnPropertyChanged(nameof(TagText));
         OnPropertyChanged(nameof(TagVisibility));
         OnPropertyChanged(nameof(PinVisibility));
+    }
+
+    /// <summary>保存成功后同步内存状态；首次保存的草稿在这里拿到正式 id。</summary>
+    internal void ApplySavedDocument(NoteDocument document)
+    {
+        if (IsDraft)
+        {
+            Id = document.Summary.Id;
+            IsDraft = false;
+        }
+
+        _updated = document.Summary.Updated;
+        DisplayTitle = NoteTitle.Display(document.Summary.Title);
+        Tags = document.Summary.Tags;
+        IsPinned = document.Summary.Pinned;
+        Folder = document.Summary.Folder;
+        OnPropertyChanged(nameof(Date));
+        OnPropertyChanged(nameof(DisplayTitle));
+        OnPropertyChanged(nameof(TagText));
+        OnPropertyChanged(nameof(TagVisibility));
+        OnPropertyChanged(nameof(PinVisibility));
+    }
+
+    /// <summary>冲突后基准已挪到磁盘版本，只更新时间戳。</summary>
+    internal void ApplyRebasedUpdated(DateTimeOffset updated)
+    {
+        _updated = updated;
+        OnPropertyChanged(nameof(Date));
     }
 
     /// <summary>Collapses markdown line breaks into one line and trims it.</summary>
@@ -280,44 +277,6 @@ public sealed class Note : INotifyPropertyChanged
             : builder.ToString(0, ExcerptLimit) + "…";
     }
 
-    public async Task SaveAsync(IVaultStore store)
-    {
-        // A note whose body was never loaded has an empty editor; saving it would
-        // overwrite the file, so such a note is never persisted before EnsureBodyAsync.
-        if (!_bodyLoaded || !HasUnsavedChanges)
-        {
-            return;
-        }
-
-        NoteDocument document = await _draft.SaveAsync(store, Text, IsDraft ? Folder : null);
-        if (IsDraft)
-        {
-            Id = document.Summary.Id;
-            IsDraft = false;
-        }
-
-        _updated = document.Summary.Updated;
-        DisplayTitle = NoteTitle.Display(document.Summary.Title);
-        Tags = document.Summary.Tags;
-        IsPinned = document.Summary.Pinned;
-        Folder = document.Summary.Folder;
-        OnPropertyChanged(nameof(Date));
-        OnPropertyChanged(nameof(DisplayTitle));
-        OnPropertyChanged(nameof(TagText));
-        OnPropertyChanged(nameof(TagVisibility));
-        OnPropertyChanged(nameof(PinVisibility));
-    }
-
-    public async Task DeleteAsync(IVaultStore store)
-    {
-        if (IsDraft)
-        {
-            return;
-        }
-
-        await store.TrashNoteAsync(Id);
-    }
-
     /// <summary>恢复历史版本后同步内存状态，避免再触发一次多余保存。</summary>
     public void ApplyRestoredDocument(NoteDocument document)
     {
@@ -334,21 +293,6 @@ public sealed class Note : INotifyPropertyChanged
         OnPropertyChanged(nameof(TagText));
         OnPropertyChanged(nameof(TagVisibility));
         OnPropertyChanged(nameof(PinVisibility));
-    }
-
-    /// <summary>After a conflict, rebase the optimistic token on what is on disk so
-    /// the next explicit save no longer conflicts with the same revision. The local
-    /// editor text is intentionally kept; only the saved baseline moves.</summary>
-    public async Task RefreshBaseAsync(IVaultStore store)
-    {
-        NoteDocument? document = await _draft.RebaseAsync(store);
-        if (document is null)
-        {
-            return;
-        }
-
-        _updated = document.Summary.Updated;
-        OnPropertyChanged(nameof(Date));
     }
 
     private static string DeriveTitle(string text)

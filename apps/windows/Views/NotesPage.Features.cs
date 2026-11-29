@@ -445,7 +445,7 @@ public sealed partial class NotesPage
         {
             try
             {
-                await note.DeleteAsync(store);
+                await NoteRepository.DeleteAsync(note, store);
                 ViewModel.Remove(note);
                 deleted++;
             }

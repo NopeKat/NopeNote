@@ -744,7 +744,7 @@ public sealed partial class NotesPage : Page
 
         try
         {
-            await note.DeleteAsync(ViewModel.Store);
+            await NoteRepository.DeleteAsync(note, ViewModel.Store);
         }
         catch (Exception exception)
         {
@@ -1057,7 +1057,7 @@ public sealed partial class NotesPage : Page
             NoteEditor.IsEnabled = false;
             try
             {
-                await note.EnsureBodyAsync(ViewModel.Store);
+                await NoteRepository.EnsureBodyAsync(note, ViewModel.Store);
             }
             catch (Exception exception)
             {
