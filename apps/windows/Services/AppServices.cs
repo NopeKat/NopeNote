@@ -28,7 +28,12 @@ public sealed class AppServices
 
     public static AppServices CreateDefault()
     {
-        SettingsHelper settings = new();
+        return CreateDefault(StartupOptions.Empty);
+    }
+
+    public static AppServices CreateDefault(StartupOptions options)
+    {
+        SettingsHelper settings = new(options.SettingsPath, options.VaultPath);
         return new AppServices(settings, new NoteSearchIndex(), new VaultService(settings));
     }
 }

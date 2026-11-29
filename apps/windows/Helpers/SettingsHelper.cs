@@ -10,13 +10,27 @@ namespace NopeNote.Windows.Helpers;
 public sealed class SettingsHelper
 {
     private readonly SettingsFile _file;
-
-    public ElementTheme SelectedAppTheme { get; set; } = ElementTheme.Default;
-
-    public string VaultPath { get; set; } = Path.Combine(
+    private string _vaultPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "NopeNote",
         "Vault");
+    private string? _vaultPathOverride;
+
+    public ElementTheme SelectedAppTheme { get; set; } = ElementTheme.Default;
+
+    /// <summary>
+    /// 当前仓库路径。带 <c>--vault</c> 启动时先返回本次的运行值而不写回设置；
+    /// 运行中显式改仓库（设置页切换）即视为新的持久值。
+    /// </summary>
+    public string VaultPath
+    {
+        get => _vaultPathOverride ?? _vaultPath;
+        set
+        {
+            _vaultPath = value;
+            _vaultPathOverride = null;
+        }
+    }
 
     public bool LegacyImportDone { get; set; }
 
@@ -40,14 +54,30 @@ public sealed class SettingsHelper
     public bool HasAppLock => !string.IsNullOrWhiteSpace(AppLockSalt) &&
                               !string.IsNullOrWhiteSpace(AppLockHash);
 
+    /// <summary>默认构造：读写 %LOCALAPPDATA%\NopeNote\settings.json。</summary>
     public SettingsHelper()
+        : this(null, null)
+    {
+    }
+
+    /// <param name="settingsPath">替代的设置文件路径；为空时用默认位置。</param>
+    /// <param name="vaultPathOverride">本次运行使用的仓库路径，不写回设置文件。</param>
+    public SettingsHelper(string? settingsPath, string? vaultPathOverride)
     {
         string folder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "NopeNote");
-        Directory.CreateDirectory(folder);
-        _file = new SettingsFile(Path.Combine(folder, "settings.json"));
+        string path = string.IsNullOrWhiteSpace(settingsPath)
+            ? Path.Combine(folder, "settings.json")
+            : settingsPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        _file = new SettingsFile(path);
         Load();
+        if (!string.IsNullOrWhiteSpace(vaultPathOverride))
+        {
+            _vaultPathOverride = vaultPathOverride;
+        }
+
         EnsureDeviceId();
     }
 

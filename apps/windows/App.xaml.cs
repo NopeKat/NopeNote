@@ -16,7 +16,7 @@ public partial class App : Application
         FileLog.Initialize();
         UnhandledException += App_UnhandledException;
 
-        _services = AppServices.CreateDefault();
+        _services = AppServices.CreateDefault(StartupOptions.FromCommandLine());
         FileLog.SetVerbose(_services.Settings.VerboseLogging);
         LanguageHelper.Apply(_services.Settings);
     }
