@@ -122,9 +122,7 @@ public sealed partial class SearchPage : Page
         }
         catch (Exception exception)
         {
-            ShowError(string.IsNullOrWhiteSpace(exception.Message)
-                ? exception.GetType().Name
-                : exception.Message);
+            ShowError(ExceptionText.Describe(exception));
         }
         finally
         {

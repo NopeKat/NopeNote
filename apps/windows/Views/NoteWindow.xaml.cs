@@ -89,10 +89,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
         }
     }
 
-    private static string Describe(Exception exception)
-        => string.IsNullOrWhiteSpace(exception.Message)
-            ? exception.GetType().Name
-            : exception.Message;
+    private static string Describe(Exception exception) => ExceptionText.Describe(exception);
 
     private void Editor_TextChanged(object sender, TextChangedEventArgs e)
     {

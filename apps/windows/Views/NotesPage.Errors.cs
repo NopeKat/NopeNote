@@ -77,9 +77,7 @@ public sealed partial class NotesPage : Page
         string? conflictPath = null)
     {
         _successTimer.Stop();
-        ErrorInfoBar.Title = title;
-        ErrorInfoBar.Message = message;
-        ErrorInfoBar.Severity = severity;
+        StatusBar.Show(ErrorInfoBar, title, message, severity);
         _retryOperation = operation;
         _retryNote = note;
         _conflictPath = conflictPath;
@@ -89,7 +87,6 @@ public sealed partial class NotesPage : Page
         ErrorRetryButton.Visibility = conflictPath is not null || operation != RetryOperation.None
             ? Visibility.Visible
             : Visibility.Collapsed;
-        ErrorInfoBar.IsOpen = true;
     }
 
     // 成功提示复用同一条状态栏，几秒后自动收起；错误提示保持可见。
@@ -128,10 +125,5 @@ public sealed partial class NotesPage : Page
         _conflictPath = null;
     }
 
-    private static string Describe(Exception exception)
-    {
-        return string.IsNullOrWhiteSpace(exception.Message)
-            ? exception.GetType().Name
-            : exception.Message;
-    }
+    private static string Describe(Exception exception) => ExceptionText.Describe(exception);
 }
