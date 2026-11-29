@@ -64,46 +64,10 @@ public sealed class NotesViewModel : INotifyPropertyChanged
     }
 
     public IReadOnlyList<string> GetAvailableFolders()
-    {
-        var folders = new List<string>();
-        foreach (Note note in _allNotes)
-        {
-            string path = note.Folder;
-            while (path.Length > 0)
-            {
-                if (!folders.Exists(existing =>
-                        string.Equals(existing, path, StringComparison.OrdinalIgnoreCase)))
-                {
-                    folders.Add(path);
-                }
-
-                int separator = path.LastIndexOf('/');
-                path = separator > 0 ? path[..separator] : string.Empty;
-            }
-        }
-
-        folders.Sort(StringComparer.OrdinalIgnoreCase);
-        return folders;
-    }
+        => NoteCollections.Folders(_allNotes);
 
     public IReadOnlyList<string> GetAvailableTags()
-    {
-        var tags = new List<string>();
-        foreach (Note note in _allNotes)
-        {
-            foreach (string tag in note.Tags)
-            {
-                if (!tags.Exists(existing =>
-                        string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)))
-                {
-                    tags.Add(tag);
-                }
-            }
-        }
-
-        tags.Sort(StringComparer.OrdinalIgnoreCase);
-        return tags;
-    }
+        => NoteCollections.Tags(_allNotes);
 
     public void Attach(IVaultStore store)
     {
@@ -195,13 +159,13 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         var candidates = new List<Note>(_allNotes.Count);
         foreach (Note note in _allNotes)
         {
-            if (NoteMatcher.MatchesSummary(noteQuery, ToMatchTarget(note)))
+            if (NoteMatcher.MatchesSummary(noteQuery, note.ToMatchTarget()))
             {
                 candidates.Add(note);
             }
         }
 
-        if (NeedsBody(noteQuery) && candidates.Count > 0)
+        if (noteQuery.RequiresBody && candidates.Count > 0)
         {
             int done = 0;
             foreach (Note note in candidates)
@@ -221,35 +185,11 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         Apply(noteQuery);
     }
 
-    /// <summary>Only a non-empty keyword outside title-only mode needs the body.</summary>
-    private static bool NeedsBody(NoteQuery query)
-        => !string.IsNullOrWhiteSpace(query.Text) && !query.TitleOnly;
-
-    /// <summary>把界面模型投影成 Core 需要的只读快照，求值规则全部在 NoteMatcher。</summary>
-    private static NoteMatchTarget ToMatchTarget(Note note)
-        => new(note.DisplayTitle, note.Text, note.Tags, note.Folder, note.Updated);
-
     /// <summary>唯一的求值入口：两个页面都走这里，只是传不同的条件。</summary>
     public void Apply(NoteQuery query)
     {
         CurrentQuery = query.Text;
-
-        var pinned = new List<Note>(_allNotes.Count);
-        var others = new List<Note>(_allNotes.Count);
-
-        foreach (Note note in _allNotes)
-        {
-            if (!NoteMatcher.Matches(query, ToMatchTarget(note)))
-            {
-                continue;
-            }
-
-            (note.IsPinned ? pinned : others).Add(note);
-        }
-
-        // 列表顺序本身是“最近更新在前”，这里只把置顶的一组提到最前面。
-        pinned.AddRange(others);
-        Notes = pinned;
+        Notes = NoteCollections.Filter(_allNotes, query);
     }
 
     // 只维护数据源，列表重建交给调用方统一做一次（RefreshNotes），

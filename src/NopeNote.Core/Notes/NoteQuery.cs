@@ -19,4 +19,7 @@ public sealed record NoteQuery
 
     /// <summary>是否解析 tag: / folder: / title: 语法；false 时整串按子串匹配。</summary>
     public bool UseSyntax { get; init; }
+
+    /// <summary>只有非空关键词且不限定标题时才需要读正文。</summary>
+    public bool RequiresBody => !string.IsNullOrWhiteSpace(Text) && !TitleOnly;
 }

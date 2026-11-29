@@ -274,6 +274,10 @@ public sealed class Note : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsPinned));
     }
 
+    /// <summary>把笔记投影成匹配用的只读快照，求值规则全在 <see cref="NoteMatcher"/>。</summary>
+    public NoteMatchTarget ToMatchTarget()
+        => new(DisplayTitle, Text, Tags, Folder, Updated);
+
     /// <summary>Core 用语言中立占位符表示空标题与损坏标题，界面层负责换成本地文案。</summary>
     private string Localize(string? title)
     {
