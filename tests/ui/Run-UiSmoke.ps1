@@ -3,8 +3,8 @@
 # 用法：pwsh -NoProfile -File tests\ui\Run-UiSmoke.ps1 [-ExePath <exe>] [-KeepVault]
 # 退出码：0 全部通过；1 有步骤失败。
 #
-# 运行前会结束正在运行的 NopeNote.Windows，并把
-# %LOCALAPPDATA%\NopeNote\settings.json 备份、改指临时仓库，结束时还原。
+# 脚本用 --settings 让应用读写临时设置文件，真实设置
+# %LOCALAPPDATA%\NopeNote\settings.json 不参与，也不会被改写。
 
 param(
     [string]$ExePath = '',
@@ -26,11 +26,13 @@ if (-not (Test-Path -LiteralPath $ExePath)) {
     throw "找不到应用：$ExePath"
 }
 
-$settingsDir = Join-Path $env:LOCALAPPDATA 'NopeNote'
-$settingsPath = Join-Path $settingsDir 'settings.json'
-# 备份就放在设置文件旁边：脚本中途被杀也能在下一次运行前找回现场。
-$backupPath = $settingsPath + '.uitest-backup'
-$vaultPath = Join-Path $env:TEMP ('nopenote-ui-vault-' + [guid]::NewGuid().ToString('N'))
+$realSettingsPath = Join-Path $env:LOCALAPPDATA 'NopeNote\settings.json'
+$workRoot = Join-Path $env:TEMP ('nopenote-ui-run-' + [guid]::NewGuid().ToString('N'))
+$settingsPath = Join-Path $workRoot 'settings.json'
+$vaultPath = Join-Path $workRoot 'vault'
+$script:realSettingsHash = if (Test-Path -LiteralPath $realSettingsPath) {
+    (Get-FileHash -LiteralPath $realSettingsPath -Algorithm SHA256).Hash
+} else { '' }
 $script:failures = New-Object System.Collections.Generic.List[string]
 $script:process = $null
 $script:root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -149,19 +151,11 @@ function Clear-TempVault([string]$path) {
 }
 
 try {
-    if (Test-Path -LiteralPath $backupPath) {
-        throw ("发现上一次运行留下的备份 {0}；请先确认设置并把它还原回 settings.json，再重新运行。" -f $backupPath)
-    }
-
     Get-Process -Name 'NopeNote.Windows' -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Milliseconds 500
 
-    if (Test-Path -LiteralPath $settingsPath) {
-        Copy-Item -LiteralPath $settingsPath -Destination $backupPath -Force
-    }
-
     New-Item -ItemType Directory -Path $vaultPath -Force | Out-Null
-    New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
+    New-Item -ItemType Directory -Path $workRoot -Force | Out-Null
     $settings = [ordered]@{
         SelectedAppTheme    = 0
         VaultPath           = $vaultPath
@@ -176,7 +170,7 @@ try {
     } | ConvertTo-Json
     Set-Content -LiteralPath $settingsPath -Value $settings -Encoding utf8NoBOM
 
-    $script:process = Start-Process -FilePath $ExePath -PassThru
+    $script:process = Start-Process -FilePath $ExePath -ArgumentList @('--settings', $settingsPath) -PassThru
     $bodyText = 'ui smoke ' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 
     Write-Step '主窗口出现' {
@@ -268,21 +262,19 @@ finally {
 
     Get-Process -Name 'NopeNote.Windows' -ErrorAction SilentlyContinue | Stop-Process -Force
 
-    if (Test-Path -LiteralPath $backupPath) {
-        Copy-Item -LiteralPath $backupPath -Destination $settingsPath -Force
-        Remove-Item -LiteralPath $backupPath -Force
-        $restored = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-        Write-Host ("设置已还原，仓库指向 {0}" -f $restored.VaultPath)
-    }
-    elseif (Test-Path -LiteralPath $settingsPath) {
-        Remove-Item -LiteralPath $settingsPath -Force
+    $nowHash = if (Test-Path -LiteralPath $realSettingsPath) {
+        (Get-FileHash -LiteralPath $realSettingsPath -Algorithm SHA256).Hash
+    } else { '' }
+    if ($nowHash -ne $script:realSettingsHash) {
+        Write-Host ("真实设置被改动了：{0}" -f $realSettingsPath) -ForegroundColor Red
+        $script:failures.Add('真实设置文件内容发生变化')
     }
 
     if ($KeepVault) {
-        Write-Host ("临时仓库保留在 {0}" -f $vaultPath)
+        Write-Host ("临时目录保留在 {0}" -f $workRoot)
     }
     else {
-        Clear-TempVault $vaultPath
+        Clear-TempVault $workRoot
     }
 }
 
