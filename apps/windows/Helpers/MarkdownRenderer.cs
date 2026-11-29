@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using System;
 using System.Collections.Generic;
@@ -19,20 +20,8 @@ namespace NopeNote.Windows.Helpers;
 /// </summary>
 internal static class MarkdownRenderer
 {
-    private static readonly Regex ImagePattern = new(
-        @"^!\[(?<alt>[^\]]*)\]\((?<path>[^)]+)\)\s*$",
-        RegexOptions.Compiled);
-
-    private static readonly Regex LinkLinePattern = new(
-        @"^\[(?<text>[^\]]+)\]\((?<path>[^)]+)\)\s*$",
-        RegexOptions.Compiled);
-
     private static readonly Regex InlinePattern = new(
         @"(?<bold>\*\*(?<bt>[^*]+)\*\*)|(?<italic>\*(?<it>[^*]+)\*)|(?<code>`(?<ct>[^`]+)`)|(?<link>\[(?<lt>[^\]]+)\]\((?<lp>[^)]+)\))|(?<wiki>\[\[(?<wt>[^\]]+)\]\])",
-        RegexOptions.Compiled);
-
-    private static readonly Regex TableSeparator = new(
-        @"^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$",
         RegexOptions.Compiled);
 
     internal static UIElement Render(string markdown, string vaultPath)
@@ -51,7 +40,7 @@ internal static class MarkdownRenderer
                 continue;
             }
 
-            if (IsTableStart(lines, index))
+            if (MarkdownSyntax.IsTableStart(lines, index))
             {
                 index = AddTable(panel, lines, index);
                 continue;
@@ -63,18 +52,17 @@ internal static class MarkdownRenderer
                 continue;
             }
 
-            Match image = ImagePattern.Match(line.Trim());
-            if (image.Success)
+            if (MarkdownSyntax.TryParseImageLine(line, out string alt, out string imagePath))
             {
-                AddImage(panel, vaultPath, image.Groups["path"].Value, image.Groups["alt"].Value);
+                AddImage(panel, vaultPath, imagePath, alt);
                 index++;
                 continue;
             }
 
-            Match linkLine = LinkLinePattern.Match(line.Trim());
-            if (linkLine.Success && !linkLine.Groups["path"].Value.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            if (MarkdownSyntax.TryParseLinkLine(line, out string linkText, out string linkPath) &&
+                !linkPath.StartsWith("http", StringComparison.OrdinalIgnoreCase))
             {
-                AddFileLink(panel, vaultPath, linkLine.Groups["text"].Value, linkLine.Groups["path"].Value);
+                AddFileLink(panel, vaultPath, linkText, linkPath);
                 index++;
                 continue;
             }
@@ -186,24 +174,14 @@ internal static class MarkdownRenderer
         return Math.Min(end + 1, lines.Length);
     }
 
-    private static bool IsTableStart(string[] lines, int index)
-    {
-        if (index + 1 >= lines.Length || lines[index].IndexOf('|') < 0)
-        {
-            return false;
-        }
-
-        return TableSeparator.IsMatch(lines[index + 1].Trim());
-    }
-
     private static int AddTable(StackPanel panel, string[] lines, int start)
     {
-        string[] headers = SplitRow(lines[start]);
+        string[] headers = MarkdownSyntax.SplitTableRow(lines[start]);
         int end = start + 2;
         var rows = new List<string[]>();
         while (end < lines.Length && lines[end].IndexOf('|') >= 0)
         {
-            rows.Add(SplitRow(lines[end]));
+            rows.Add(MarkdownSyntax.SplitTableRow(lines[end]));
             end++;
         }
 
@@ -262,12 +240,6 @@ internal static class MarkdownRenderer
         grid.Children.Add(cell);
     }
 
-    private static string[] SplitRow(string line)
-    {
-        string trimmed = line.Trim().Trim('|');
-        return Array.ConvertAll(trimmed.Split('|'), cell => cell.Trim());
-    }
-
     private static void AddCheckItem(StackPanel panel, bool done, string text)
     {
         var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -287,7 +259,7 @@ internal static class MarkdownRenderer
 
     private static void AddImage(StackPanel panel, string vaultPath, string relativePath, string alt)
     {
-        string? localPath = ResolveVaultPath(vaultPath, relativePath);
+        string? localPath = NoteLinks.ResolveVaultPath(vaultPath, relativePath);
 
         if (localPath is null || !File.Exists(localPath))
         {
@@ -312,7 +284,7 @@ internal static class MarkdownRenderer
 
     private static void AddFileLink(StackPanel panel, string vaultPath, string text, string relativePath)
     {
-        string? localPath = ResolveVaultPath(vaultPath, relativePath);
+        string? localPath = NoteLinks.ResolveVaultPath(vaultPath, relativePath);
 
         HyperlinkButton link = new()
         {
@@ -331,27 +303,6 @@ internal static class MarkdownRenderer
         };
 
         panel.Children.Add(link);
-    }
-
-    private static string? ResolveVaultPath(string vaultPath, string relativePath)
-    {
-        // The spec writes attachment links relative to the note file,
-        // for example ../atts/<sha256>.png; map them onto .vault/atts.
-        string relative = relativePath.Trim().Replace('\\', '/');
-        string attachmentPrefix = VaultLayout.AttachmentReferencePrefix + "/";
-        if (relative.StartsWith(attachmentPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            relative = VaultLayout.AttachmentsDirectory + "/" + relative[attachmentPrefix.Length..];
-        }
-
-        string root = Path.GetFullPath(vaultPath)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) +
-            Path.DirectorySeparatorChar;
-        string localPath = Path.GetFullPath(
-            Path.Combine(vaultPath, relative.Replace('/', Path.DirectorySeparatorChar)));
-        return localPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)
-            ? localPath
-            : null;
     }
 
     private static TextBlock AddParagraph(StackPanel panel, string text, Thickness margin)
