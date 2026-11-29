@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
+using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Models;
 using NopeNote.Windows.Services;
@@ -11,6 +12,8 @@ namespace NopeNote.Windows.ViewModels;
 
 public sealed class NotesViewModel : INotifyPropertyChanged
 {
+    private const int ProgressStep = 64;
+
     private readonly List<Note> _allNotes = new();
 
     private IVaultStore? _store;
@@ -189,7 +192,7 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         var candidates = new List<Note>(_allNotes.Count);
         foreach (Note note in _allNotes)
         {
-            if (MatchesSummary(note, noteQuery))
+            if (NoteMatcher.MatchesSummary(noteQuery, ToMatchTarget(note)))
             {
                 candidates.Add(note);
             }
@@ -215,82 +218,13 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         Apply(noteQuery);
     }
 
-    private const int ProgressStep = 64;
-
     /// <summary>Only a non-empty keyword outside title-only mode needs the body.</summary>
     private static bool NeedsBody(NoteQuery query)
         => !string.IsNullOrWhiteSpace(query.Text) && !query.TitleOnly;
 
-    /// <summary>Matches on fields the summary already carries. Tokens that could
-    /// still hit the body are kept as candidates.</summary>
-    private static bool MatchesSummary(Note note, NoteQuery query)
-    {
-        if (query.Tag is not null && !HasTag(note, query.Tag))
-        {
-            return false;
-        }
-
-        if (query.Folder is not null && !IsInFolder(note, query.Folder))
-        {
-            return false;
-        }
-
-        if (query.Days > 0 && note.Date < DateTime.Now.AddDays(-query.Days))
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(query.Text) || !query.UseSyntax)
-        {
-            return true;
-        }
-
-        foreach (string token in query.Text.Split(
-                     ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (token.StartsWith("tag:", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!HasTag(note, token[4..]))
-                {
-                    return false;
-                }
-
-                continue;
-            }
-
-            if (token.StartsWith("folder:", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!IsInFolder(note, token[7..]))
-                {
-                    return false;
-                }
-
-                continue;
-            }
-
-            // Outside title-only mode any token may still hit the body or tags,
-            // so only title-only searches can be rejected from the summary.
-            if (!query.TitleOnly)
-            {
-                continue;
-            }
-
-            string term = token.StartsWith("title:", StringComparison.OrdinalIgnoreCase)
-                ? token[6..]
-                : token;
-            if (term.Length == 0)
-            {
-                continue;
-            }
-
-            if (note.DisplayTitle.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>把界面模型投影成 Core 需要的只读快照，求值规则全部在 NoteMatcher。</summary>
+    private static NoteMatchTarget ToMatchTarget(Note note)
+        => new(note.DisplayTitle, note.Text, note.Tags, note.Folder, note.Updated);
 
     /// <summary>唯一的求值入口：两个页面都走这里，只是传不同的条件。</summary>
     public void Apply(NoteQuery query)
@@ -302,7 +236,7 @@ public sealed class NotesViewModel : INotifyPropertyChanged
 
         foreach (Note note in _allNotes)
         {
-            if (!Matches(note, query))
+            if (!NoteMatcher.Matches(query, ToMatchTarget(note)))
             {
                 continue;
             }
@@ -313,134 +247,6 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         // 列表顺序本身是“最近更新在前”，这里只把置顶的一组提到最前面。
         pinned.AddRange(others);
         Notes = pinned;
-    }
-
-    private static bool Matches(Note note, NoteQuery query)
-    {
-        if (query.Tag is not null && !HasTag(note, query.Tag))
-        {
-            return false;
-        }
-
-        if (query.Folder is not null && !IsInFolder(note, query.Folder))
-        {
-            return false;
-        }
-
-        if (query.Days > 0 && note.Date < DateTime.Now.AddDays(-query.Days))
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(query.Text))
-        {
-            return true;
-        }
-
-        return query.UseSyntax
-            ? MatchesSyntax(note, query)
-            : MatchesPlain(note, query.Text);
-    }
-
-    /// <summary>整串子串匹配：标题、正文或任一标签命中即可。</summary>
-    private static bool MatchesPlain(Note note, string query)
-    {
-        if (note.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-            note.DisplayTitle.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            return true;
-        }
-
-        foreach (string tag in note.Tags)
-        {
-            if (tag.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>逐 token 匹配，支持 tag: / folder: / title: 前缀，每个 token 都必须命中。</summary>
-    private static bool MatchesSyntax(Note note, NoteQuery query)
-    {
-        foreach (string token in query.Text.Split(
-                     ' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (token.StartsWith("tag:", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!HasTag(note, token[4..]))
-                {
-                    return false;
-                }
-
-                continue;
-            }
-
-            if (token.StartsWith("folder:", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!IsInFolder(note, token[7..]))
-                {
-                    return false;
-                }
-
-                continue;
-            }
-
-            bool titleToken = token.StartsWith("title:", StringComparison.OrdinalIgnoreCase);
-            string term = titleToken ? token[6..] : token;
-            if (term.Length == 0)
-            {
-                continue;
-            }
-
-            bool hit = note.DisplayTitle.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!hit && !query.TitleOnly)
-            {
-                hit = note.Text.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
-                foreach (string noteTag in note.Tags)
-                {
-                    if (noteTag.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        hit = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!hit)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool IsInFolder(Note note, string folder)
-    {
-        string normalized = folder.Trim().Trim('/');
-        if (normalized.Length == 0)
-        {
-            return true;
-        }
-
-        return string.Equals(note.Folder, normalized, StringComparison.OrdinalIgnoreCase) ||
-               note.Folder.StartsWith(normalized + "/", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool HasTag(Note note, string tag)
-    {
-        foreach (string existing in note.Tags)
-        {
-            if (string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     // 只维护数据源，列表重建交给调用方统一做一次（RefreshNotes），

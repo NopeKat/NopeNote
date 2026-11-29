@@ -1,4 +1,4 @@
-namespace NopeNote.Windows.ViewModels;
+namespace NopeNote.Core.Notes;
 
 /// <summary>
 /// 一次列表/搜索查询的全部条件。两个入口（笔记列表过滤与搜索页）都归到同一个求值器，
