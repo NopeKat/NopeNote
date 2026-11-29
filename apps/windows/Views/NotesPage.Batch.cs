@@ -62,27 +62,20 @@ public sealed partial class NotesPage : INoteBatchObserver
 
     private void UpdateBatchCount()
     {
-        int count = ViewModel.AllNotes.Count(note => note.IsSelected);
+        int count = NoteBatchSelection.Count(ViewModel.AllNotes);
         BatchCountTextBlock.Text = Strings.Format("NotesBatchCount", count);
         BatchTagButton.IsEnabled = count > 0;
         BatchMoveButton.IsEnabled = count > 0;
         BatchDeleteButton.IsEnabled = count > 0;
 
-        bool allSelected = ViewModel.AllNotes.Count > 0 &&
-            ViewModel.AllNotes.All(note => note.IsSelected);
+        bool allSelected = NoteBatchSelection.AreAllSelected(ViewModel.AllNotes);
         BatchSelectAllButton.Content = Strings.Get(
             allSelected ? "NotesBatchClearSelection" : "NotesBatchSelectAll");
     }
 
     private void BatchSelectAllButton_Click(object sender, RoutedEventArgs e)
     {
-        bool allSelected = ViewModel.AllNotes.Count > 0 &&
-            ViewModel.AllNotes.All(note => note.IsSelected);
-
-        foreach (Note note in ViewModel.AllNotes)
-        {
-            note.IsSelected = !allSelected;
-        }
+        NoteBatchSelection.ToggleAll(ViewModel.AllNotes);
     }
 
     private IReadOnlyList<Note> SelectedNotes()
