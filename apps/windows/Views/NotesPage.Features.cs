@@ -18,7 +18,7 @@ using StorageFile = Windows.Storage.StorageFile;
 
 namespace NopeNote.Windows.Views;
 
-public sealed partial class NotesPage
+public sealed partial class NotesPage : INoteBatchObserver
 {
     private static readonly Regex WikiLinkPattern = new(
         @"\[\[(?<target>[^\]]+)\]\]",
@@ -349,41 +349,7 @@ public sealed partial class NotesPage
             return;
         }
 
-        for (int index = 0; index < notes.Count; index++)
-        {
-            try
-            {
-                NoteDocument? current = await store.ReadNoteAsync(notes[index].Id);
-                if (current is null)
-                {
-                    ShowError(
-                        Strings.Get("NotesNoteDeletedTitle"),
-                        Strings.Get("NotesNoteDeletedMessage"),
-                        RetryOperation.None,
-                        null);
-                    notes[index].IsSelected = false;
-                    continue;
-                }
-
-                NoteDocument document = await update(notes[index], store, current);
-                notes[index].ApplyRestoredDocument(document);
-                notes[index].IsSelected = false;
-            }
-            catch (VaultConflictException conflict)
-            {
-                ShowConflict(conflict);
-                break;
-            }
-            catch (Exception exception)
-            {
-                ShowError(
-                    Strings.Get("NotesMetadataFailedTitle"),
-                    $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
-                    RetryOperation.None,
-                    null);
-                break;
-            }
-        }
+        await new NoteBatchRunner(store, this).ApplyAsync(notes, update);
 
         MarkDataChanged();
         RefreshNotes();
@@ -428,25 +394,7 @@ public sealed partial class NotesPage
             return;
         }
 
-        int deleted = 0;
-        foreach (Note note in notes)
-        {
-            try
-            {
-                await NoteRepository.DeleteAsync(note, store);
-                ViewModel.Remove(note);
-                deleted++;
-            }
-            catch (Exception exception)
-            {
-                ShowError(
-                    Strings.Get("NotesDeleteFailedTitle"),
-                    $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
-                    RetryOperation.None,
-                    null);
-                break;
-            }
-        }
+        int deleted = await new NoteBatchRunner(store, this).DeleteAsync(notes);
 
         if (deletingSelected &&
             !ViewModel.AllNotes.Any(note => ReferenceEquals(note, SelectedNote)))
@@ -466,6 +414,31 @@ public sealed partial class NotesPage
         }
         }, ShowOperationError);
     }
+
+    void INoteBatchObserver.NoteMissing(Note note)
+        => ShowError(
+            Strings.Get("NotesNoteDeletedTitle"),
+            Strings.Get("NotesNoteDeletedMessage"),
+            RetryOperation.None,
+            null);
+
+    void INoteBatchObserver.Conflict(VaultConflictException conflict) => ShowConflict(conflict);
+
+    void INoteBatchObserver.UpdateFailed(Note note, Exception exception)
+        => ShowError(
+            Strings.Get("NotesMetadataFailedTitle"),
+            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            RetryOperation.None,
+            null);
+
+    void INoteBatchObserver.DeleteFailed(Note note, Exception exception)
+        => ShowError(
+            Strings.Get("NotesDeleteFailedTitle"),
+            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            RetryOperation.None,
+            null);
+
+    void INoteBatchObserver.Deleted(Note note) => ViewModel.Remove(note);
 
     private void ShowOperationError(string message)
     {
