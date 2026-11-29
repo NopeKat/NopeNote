@@ -1,6 +1,8 @@
+using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace NopeNote.Core.Tests;
@@ -53,4 +55,71 @@ public class VaultProbeTests
         Assert.True(second.Writable);
         Assert.Empty(Directory.EnumerateFiles(Path.Combine(fixture.Root, ".tmp")));
     }
+
+    [Fact]
+    public async Task AProbeThatCannotWriteOpensTheVaultReadOnly()
+    {
+        using VaultFixture fixture = new();
+        string temp = Path.Combine(fixture.Root, ".tmp");
+        Directory.Delete(temp, recursive: true);
+        File.WriteAllText(temp, "a file where the temp folder should be");
+
+        VaultOpenResult opened = await VaultStoreFactory.OpenAsync(fixture.Root);
+
+        Assert.Equal(VaultOpenStatus.ReadOnly, opened.Status);
+        Assert.Equal(VaultProblem.ProbeFailed, opened.Problem);
+        Assert.NotNull(opened.Store);
+        Assert.False(opened.Store!.Capabilities.Writable);
+
+        NoteDocument? readable = await opened.Store.ReadNoteAsync(VaultFixture.NoteId);
+        Assert.NotNull(readable);
+        await Assert.ThrowsAsync<VaultReadOnlyException>(
+            () => opened.Store.CreateNoteAsync("blocked", "body"));
+    }
+
+    [Fact]
+    public async Task AVaultFromANewerFormatOpensReadOnly()
+    {
+        using VaultFixture fixture = new();
+        string marker = Path.Combine(fixture.Root, VaultLayout.MarkerFileName);
+        File.WriteAllText(
+            marker,
+            File.ReadAllText(marker).Replace("\"formatVersion\": 1", "\"formatVersion\": 2"));
+
+        VaultOpenResult opened = await VaultStoreFactory.OpenAsync(fixture.Root);
+
+        Assert.Equal(VaultOpenStatus.ReadOnly, opened.Status);
+        Assert.Equal(VaultProblem.FormatVersionTooNew, opened.Problem);
+        Assert.False(opened.Store!.Capabilities.Writable);
+    }
+
+    [Fact]
+    public async Task AnEncryptedMarkerKeepsTheVaultReadOnly()
+    {
+        using VaultFixture fixture = new();
+        string marker = Path.Combine(fixture.Root, VaultLayout.MarkerFileName);
+        File.WriteAllText(
+            marker,
+            File.ReadAllText(marker).Replace("\"encryption\": null", "\"encryption\": { \"scheme\": \"x\" }"));
+
+        VaultOpenResult opened = await VaultStoreFactory.OpenAsync(fixture.Root);
+
+        Assert.Equal(VaultOpenStatus.ReadOnly, opened.Status);
+        Assert.Equal(VaultProblem.Encrypted, opened.Problem);
+        Assert.False(opened.Store!.Capabilities.Writable);
+    }
+
+    [Fact]
+    public async Task AMissingMarkerIsNotTreatedAsAVault()
+    {
+        using VaultFixture fixture = new();
+        File.Delete(Path.Combine(fixture.Root, VaultLayout.MarkerFileName));
+
+        VaultOpenResult opened = await VaultStoreFactory.OpenAsync(fixture.Root);
+
+        Assert.Equal(VaultOpenStatus.NotAVault, opened.Status);
+        Assert.Equal(VaultProblem.FormatInvalid, opened.Problem);
+        Assert.Null(opened.Store);
+    }
 }
+
