@@ -912,19 +912,19 @@ public sealed partial class NotesPage : INoteBatchObserver
 
     private async void ExportMarkdownButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExportSafelyAsync(".md", "NotesExportMarkdownType", markdown: true);
+        await ExportSafelyAsync(".md", "NotesExportMarkdownType", NoteExportFormat.Markdown);
     }
 
     private async void ExportHtmlButton_Click(object sender, RoutedEventArgs e)
     {
-        await ExportSafelyAsync(".html", "NotesExportHtmlType", markdown: false);
+        await ExportSafelyAsync(".html", "NotesExportHtmlType", NoteExportFormat.Html);
     }
 
-    private async Task ExportSafelyAsync(string extension, string typeKey, bool markdown)
+    private async Task ExportSafelyAsync(string extension, string typeKey, NoteExportFormat format)
     {
         try
         {
-            await ExportSelectedNoteAsync(extension, typeKey, markdown);
+            await ExportSelectedNoteAsync(extension, typeKey, format);
         }
         catch (Exception exception)
         {
@@ -936,7 +936,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         }
     }
 
-    private async Task ExportSelectedNoteAsync(string extension, string typeKey, bool markdown)
+    private async Task ExportSelectedNoteAsync(string extension, string typeKey, NoteExportFormat format)
     {
         Note? note = SelectedNote;
         if (note is null)
@@ -963,10 +963,11 @@ public sealed partial class NotesPage : INoteBatchObserver
             return;
         }
 
-        string content = markdown
-            ? $"# {note.DisplayTitle}\n\n{NoteEditor.Text}"
-            : NoteHtmlExport.BuildDocument(note.DisplayTitle, NoteEditor.Text);
-        await File.WriteAllTextAsync(file.Path, content, new UTF8Encoding(false));
+        await NoteExport.WriteAsync(
+            file.Path,
+            note.DisplayTitle,
+            NoteEditor.Text,
+            format);
         SaveStatusTextBlock.Text = Strings.Get("NotesExportDone");
     }
 
