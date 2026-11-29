@@ -28,7 +28,6 @@ public sealed partial class NotesPage : Page
 
     private static readonly TimeSpan PreviewRefreshDelay = TimeSpan.FromMilliseconds(200);
 
-    private bool _isSaving;
     private bool _isLoadingNotes;
     private bool _loadFailed;
     private int _selectionVersion;
@@ -36,11 +35,10 @@ public sealed partial class NotesPage : Page
     private bool _isUpdatingTagFilter;
     private bool _isUpdatingMetadata;
     private Guid? _pendingNoteId;
-    private Note? _pendingSaveNote;
-    private TaskCompletionSource<bool>? _saveQueueCompletion;
     private Note? _retryNote;
     private RetryOperation _retryOperation = RetryOperation.None;
     private string? _conflictPath;
+    private readonly NoteSaveQueue _saveQueue = null!;
     private readonly DispatcherTimer _autoSaveTimer = new();
     private readonly DispatcherTimer _previewTimer = new();
     private readonly DispatcherTimer _successTimer = new() { Interval = TimeSpan.FromSeconds(4) };
@@ -49,6 +47,7 @@ public sealed partial class NotesPage : Page
     public NotesPage()
     {
         ViewModel = new NotesViewModel();
+        _saveQueue = new NoteSaveQueue(new NotesSaveObserver(this));
         InitializeComponent();
         NoteEditor.Header = Strings.Get("NotesEditorHeader");
         HistoryButton.Label = Strings.Get("NotesHistoryButtonLabel");
@@ -182,7 +181,7 @@ public sealed partial class NotesPage : Page
         _previewTimer.Stop();
         _previewTimer.Start();
 
-        if (!_isSaving &&
+        if (!_saveQueue.IsSaving &&
             SaveStatusTextBlock.Text != Strings.Get("NotesStatusNotSaved"))
         {
             SaveStatusTextBlock.Text = Strings.Get("NotesStatusEdited");
@@ -736,104 +735,7 @@ public sealed partial class NotesPage : Page
     private async Task SaveNoteAsync(Note note)
     {
         ClearError();
-
-        if (_isSaving)
-        {
-            _pendingSaveNote = note;
-            if (_saveQueueCompletion is not null)
-            {
-                await _saveQueueCompletion.Task;
-            }
-
-            return;
-        }
-
-        _saveQueueCompletion = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        try
-        {
-            await RunSaveQueueAsync(note);
-        }
-        finally
-        {
-            _saveQueueCompletion.TrySetResult(true);
-            _saveQueueCompletion = null;
-        }
-    }
-
-    private async Task RunSaveQueueAsync(Note note)
-    {
-        _isSaving = true;
-        UpdateSaveState();
-
-        try
-        {
-            Note? current = note;
-            while (current is not null)
-            {
-                _pendingSaveNote = null;
-
-                try
-                {
-                    bool hadUnsavedChanges = current.HasUnsavedChanges;
-                    await current.SaveAsync(ViewModel.Store);
-
-                    if (hadUnsavedChanges)
-                    {
-                        MarkDataChanged();
-                    }
-
-                    if (ReferenceEquals(SelectedNote, current))
-                    {
-                        SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaved");
-                    }
-                }
-                catch (VaultConflictException conflict)
-                {
-                    if (ReferenceEquals(SelectedNote, current))
-                    {
-                        SaveStatusTextBlock.Text = Strings.Get("NotesStatusNotSaved");
-                    }
-
-                    // 冲突副本已保存本地内容；把基准挪到磁盘最新版，避免同一窗口
-                    // 之后每次保存都拿着过期 token 再冲突一次。
-                    try
-                    {
-                        await current.RefreshBaseAsync(ViewModel.Store);
-                    }
-                    catch (Exception exception)
-                    {
-                        FileLog.Warn($"conflict rebase failed: {exception.Message}");
-                    }
-
-                    ShowConflict(conflict);
-                }
-                catch (Exception exception)
-                {
-                    FileLog.Error($"save note failed: {exception.Message}", exception);
-
-                    if (ReferenceEquals(SelectedNote, current))
-                    {
-                        SaveStatusTextBlock.Text = Strings.Get("NotesStatusNotSaved");
-                    }
-
-                    ShowError(
-                        Strings.Get("NotesSaveFailedTitle"),
-                        $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
-                        exception is VaultTimeoutException { MayHaveCompleted: true }
-                            ? RetryOperation.None
-                            : RetryOperation.SaveNote,
-                        current);
-                }
-
-                current = _pendingSaveNote;
-            }
-        }
-        finally
-        {
-            _isSaving = false;
-            UpdateSaveState();
-        }
+        await _saveQueue.SaveAsync(note, () => ViewModel.Store);
     }
 
     private async Task DeleteNoteAsync(Note note)
@@ -854,10 +756,7 @@ public sealed partial class NotesPage : Page
             return;
         }
 
-        if (ReferenceEquals(_pendingSaveNote, note))
-        {
-            _pendingSaveNote = null;
-        }
+        _saveQueue.CancelPending(note);
 
         ViewModel.Remove(note);
         MarkDataChanged();
@@ -1256,10 +1155,7 @@ public sealed partial class NotesPage : Page
 
         for (int attempt = 0; attempt < 3; attempt++)
         {
-            while (_isSaving)
-            {
-                await Task.Delay(50);
-            }
+            await _saveQueue.WaitIdleAsync();
 
             Note? note = SelectedNote;
             if (note is null)
@@ -1285,10 +1181,10 @@ public sealed partial class NotesPage : Page
 
     private void UpdateSaveState()
     {
-        SaveProgressRing.IsActive = _isSaving;
-        SaveProgressRing.Visibility = _isSaving ? Visibility.Visible : Visibility.Collapsed;
+        SaveProgressRing.IsActive = _saveQueue.IsSaving;
+        SaveProgressRing.Visibility = _saveQueue.IsSaving ? Visibility.Visible : Visibility.Collapsed;
 
-        if (_isSaving)
+        if (_saveQueue.IsSaving)
         {
             SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaving");
             return;
@@ -1321,6 +1217,59 @@ public sealed partial class NotesPage : Page
         }
 
         BackToListButton.Visibility = isNarrow && hasSelection ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// 把保存队列的结果翻译成界面状态。判定都基于当前选中项，
+    /// 与旧实现写在页面里的分支一一对应。
+    /// </summary>
+    private sealed class NotesSaveObserver : INoteSaveObserver
+    {
+        private readonly NotesPage _page;
+
+        public NotesSaveObserver(NotesPage page)
+        {
+            _page = page;
+        }
+
+        public void SaveStarted()
+            => _page.UpdateSaveState();
+
+        public void SaveFinished()
+            => _page.UpdateSaveState();
+
+        public void NoteSaved(Note note, bool hadUnsavedChanges)
+        {
+            if (hadUnsavedChanges)
+            {
+                _page.MarkDataChanged();
+            }
+
+            if (ReferenceEquals(_page.SelectedNote, note))
+            {
+                _page.SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaved");
+            }
+        }
+
+        public void NoteNotSaved(Note note)
+        {
+            if (ReferenceEquals(_page.SelectedNote, note))
+            {
+                _page.SaveStatusTextBlock.Text = Strings.Get("NotesStatusNotSaved");
+            }
+        }
+
+        public void NoteConflict(Note note, VaultConflictException conflict)
+            => _page.ShowConflict(conflict);
+
+        public void NoteSaveFailed(Note note, Exception exception)
+            => _page.ShowError(
+                Strings.Get("NotesSaveFailedTitle"),
+                $"{NotesPage.Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                exception is VaultTimeoutException { MayHaveCompleted: true }
+                    ? RetryOperation.None
+                    : RetryOperation.SaveNote,
+                note);
     }
 }
 
