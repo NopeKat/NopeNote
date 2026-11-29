@@ -13,7 +13,7 @@ using Windows.Graphics;
 namespace NopeNote.Windows.Views;
 
 /// <summary>A second window bound to one note, for side-by-side editing.</summary>
-public sealed partial class NoteWindow : Window
+public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
 {
     private readonly Guid _noteId;
     private readonly AppServices _services;
@@ -161,39 +161,28 @@ public sealed partial class NoteWindow : Window
         _saving = true;
         try
         {
-            NoteDocument updated = await draft.SaveAsync(store, text);
-            TitleTextBlock.Text = NoteTitle.Display(updated.Summary.Title);
-            StatusTextBlock.Text = Strings.Get("NoteWindowSaved");
-            UpdateBodySizeStatus();
-            _services.Vault.NotifyDataChanged();
-            return true;
-        }
-        catch (VaultConflictException conflict)
-        {
-            // 本地版本已写进冲突副本；把基准刷新到磁盘最新版，下一次保存不再
-            // 重复撞同一个旧 revision。编辑器里的本地文本保持不变。
-            try
-            {
-                await draft.RebaseAsync(store);
-            }
-            catch (Exception exception)
-            {
-                FileLog.Warn($"conflict rebase failed: {exception.Message}");
-            }
-
-            ShowConflict(conflict.ConflictPath, store.RootPath);
-            return false;
-        }
-        catch (Exception exception)
-        {
-            ShowError(exception.Message);
-            return false;
+            return await new NoteDraftSaver(store, this, NoteSaveLog.Instance)
+                .SaveAsync(draft, text);
         }
         finally
         {
             _saving = false;
         }
     }
+
+    void INoteDraftSaveObserver.Saved(NoteDocument document)
+    {
+        TitleTextBlock.Text = NoteTitle.Display(document.Summary.Title);
+        StatusTextBlock.Text = Strings.Get("NoteWindowSaved");
+        UpdateBodySizeStatus();
+        _services.Vault.NotifyDataChanged();
+    }
+
+    void INoteDraftSaveObserver.Conflict(VaultConflictException conflict, string vaultRoot)
+        => ShowConflict(conflict.ConflictPath, vaultRoot);
+
+    void INoteDraftSaveObserver.Failed(Exception exception)
+        => ShowError(exception.Message);
 
     private void ShowError(string message)
     {
