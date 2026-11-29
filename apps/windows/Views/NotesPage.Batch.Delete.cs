@@ -32,9 +32,9 @@ public sealed partial class NotesPage
 
         ContentDialog dialog = Dialogs.Confirm(
             XamlRoot,
-            Strings.Get("NotesBatchDeleteTitle"),
-            Strings.Format("NotesBatchDeleteBody", notes.Count),
-            Strings.Get("NotesDeleteDialogPrimary"),
+            Strings.Get(StringKeys.NotesBatchDeleteTitle),
+            Strings.Format(StringKeys.NotesBatchDeleteBody, notes.Count),
+            Strings.Get(StringKeys.NotesDeleteDialogPrimary),
             ContentDialogButton.Close);
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
@@ -70,16 +70,16 @@ public sealed partial class NotesPage
         if (deleted == notes.Count)
         {
             ShowSuccess(
-                Strings.Get("NotesBatchDeletedTitle"),
-                Strings.Format("NotesBatchDeletedMessage", deleted));
+                Strings.Get(StringKeys.NotesBatchDeletedTitle),
+                Strings.Format(StringKeys.NotesBatchDeletedMessage, deleted));
         }
         }, ShowOperationError);
     }
 
     void INoteBatchObserver.NoteMissing(Note note)
         => ShowError(
-            Strings.Get("NotesNoteDeletedTitle"),
-            Strings.Get("NotesNoteDeletedMessage"),
+            Strings.Get(StringKeys.NotesNoteDeletedTitle),
+            Strings.Get(StringKeys.NotesNoteDeletedMessage),
             RetryOperation.None,
             null);
 
@@ -87,15 +87,15 @@ public sealed partial class NotesPage
 
     void INoteBatchObserver.UpdateFailed(Note note, Exception exception)
         => ShowError(
-            Strings.Get("NotesMetadataFailedTitle"),
-            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            Strings.Get(StringKeys.NotesMetadataFailedTitle),
+            $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
             RetryOperation.None,
             null);
 
     void INoteBatchObserver.DeleteFailed(Note note, Exception exception)
         => ShowError(
-            Strings.Get("NotesDeleteFailedTitle"),
-            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            Strings.Get(StringKeys.NotesDeleteFailedTitle),
+            $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
             RetryOperation.None,
             null);
 
@@ -104,7 +104,7 @@ public sealed partial class NotesPage
     private void ShowOperationError(string message)
     {
         ShowError(
-            Strings.Get("NotesSaveFailedTitle"),
+            Strings.Get(StringKeys.NotesSaveFailedTitle),
             message,
             RetryOperation.None,
             null);

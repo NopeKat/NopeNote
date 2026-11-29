@@ -14,17 +14,17 @@ internal static class NoteTitle
     {
         if (string.IsNullOrWhiteSpace(title) || string.Equals(title, CoreUntitled, System.StringComparison.Ordinal))
         {
-            return Strings.Get("NotesUntitled");
+            return Strings.Get(StringKeys.NotesUntitled);
         }
 
         if (string.Equals(title, CoreBroken, System.StringComparison.Ordinal))
         {
-            return Strings.Get("NotesBrokenNote");
+            return Strings.Get(StringKeys.NotesBrokenNote);
         }
 
         if (string.Equals(title, CoreUnreadable, System.StringComparison.Ordinal))
         {
-            return Strings.Get("NotesUnreadableNote");
+            return Strings.Get(StringKeys.NotesUnreadableNote);
         }
 
         return title;

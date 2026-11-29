@@ -36,9 +36,9 @@ public sealed partial class SearchPage : Page
         ViewModel = new NotesViewModel(NoteDisplayText.Instance);
         InitializeComponent();
         _isReady = true;
-        SearchTagFilter.PlaceholderText = Strings.Get("NotesAllTags");
-        SearchFolderFilter.PlaceholderText = Strings.Get("NotesAllFolders");
-        SearchTitleOnly.Content = Strings.Get("SearchTitleOnly");
+        SearchTagFilter.PlaceholderText = Strings.Get(StringKeys.NotesAllTags);
+        SearchFolderFilter.PlaceholderText = Strings.Get(StringKeys.NotesAllFolders);
+        SearchTitleOnly.Content = Strings.Get(StringKeys.SearchTitleOnly);
         Loaded += SearchPage_Loaded;
     }
 

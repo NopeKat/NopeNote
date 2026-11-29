@@ -23,7 +23,7 @@ internal static class Dialogs
             Title = title,
             Content = content,
             PrimaryButtonText = primaryText,
-            CloseButtonText = Strings.Get("CommonCancel"),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = defaultButton,
         };
     }
@@ -36,7 +36,7 @@ internal static class Dialogs
             XamlRoot = root,
             Title = title,
             Content = content,
-            CloseButtonText = Strings.Get("CommonClose"),
+            CloseButtonText = Strings.Get(StringKeys.CommonClose),
         };
     }
 

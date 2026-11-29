@@ -54,8 +54,8 @@ public sealed partial class SearchPage : Page
         {
             bool hasQuery = !string.IsNullOrWhiteSpace(SearchInput.Text);
             EmptyText.Text = hasQuery
-                ? Strings.Get("SearchPageNoResults")
-                : Strings.Get("SearchPageEmptyHint");
+                ? Strings.Get(StringKeys.SearchPageNoResults)
+                : Strings.Get(StringKeys.SearchPageEmptyHint);
         }
     }
 }

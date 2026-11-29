@@ -28,7 +28,7 @@ public sealed partial class SettingsPage : Page
         {
             SuggestedFileName = $"nopenote-backup-{DateTime.Now:yyyyMMdd-HHmm}.zip",
         };
-        picker.FileTypeChoices.Add(Strings.Get("SettingsExportFileType"), new List<string> { ".zip" });
+        picker.FileTypeChoices.Add(Strings.Get(StringKeys.SettingsExportFileType), new List<string> { ".zip" });
         InitializeWithWindow.Initialize(picker, hwnd);
 
         global::Windows.Storage.StorageFile? file = await picker.PickSaveFileAsync();
@@ -43,14 +43,14 @@ public sealed partial class SettingsPage : Page
             await VaultExporter.ExportAsync(_services.Settings.VaultPath, file.Path);
             await DialogHost.ShowAsync(Dialogs.Notice(
                 XamlRoot,
-                Strings.Get("SettingsExportDoneTitle"),
-                Strings.Format("SettingsExportDoneMessage", file.Path)));
+                Strings.Get(StringKeys.SettingsExportDoneTitle),
+                Strings.Format(StringKeys.SettingsExportDoneMessage, file.Path)));
         }
         catch (Exception exception)
         {
             await DialogHost.ShowAsync(Dialogs.Notice(
                 XamlRoot,
-                Strings.Get("SettingsExportFailedTitle"),
+                Strings.Get(StringKeys.SettingsExportFailedTitle),
                 exception.Message));
         }
         finally

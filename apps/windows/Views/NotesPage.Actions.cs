@@ -21,8 +21,8 @@ public sealed partial class NotesPage : Page
         if (!_services.Vault.IsWritable)
         {
             ShowError(
-                Strings.Get("NotesVaultReadOnlyCreateTitle"),
-                Strings.Get("NotesVaultReadOnlyCreateMessage"),
+                Strings.Get(StringKeys.NotesVaultReadOnlyCreateTitle),
+                Strings.Get(StringKeys.NotesVaultReadOnlyCreateMessage),
                 RetryOperation.None,
                 null,
                 InfoBarSeverity.Warning);
@@ -54,10 +54,10 @@ public sealed partial class NotesPage : Page
         ContentDialog dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesDeleteDialogTitle"),
-            Content = Strings.Get("NotesDeleteDialogBody"),
-            PrimaryButtonText = Strings.Get("NotesDeleteDialogPrimary"),
-            CloseButtonText = Strings.Get("CommonCancel"),
+            Title = Strings.Get(StringKeys.NotesDeleteDialogTitle),
+            Content = Strings.Get(StringKeys.NotesDeleteDialogBody),
+            PrimaryButtonText = Strings.Get(StringKeys.NotesDeleteDialogPrimary),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = ContentDialogButton.Close
         };
 
@@ -110,8 +110,8 @@ public sealed partial class NotesPage : Page
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesDeleteFailedTitle"),
-                $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                Strings.Get(StringKeys.NotesDeleteFailedTitle),
+                $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
                 RetryOperation.DeleteNote,
                 note);
             return;

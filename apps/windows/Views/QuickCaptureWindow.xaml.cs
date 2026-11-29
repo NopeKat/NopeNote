@@ -24,11 +24,11 @@ public sealed partial class QuickCaptureWindow : Window
         _services = services;
         InitializeComponent();
 
-        Title = Strings.Get("QuickCaptureTitle");
-        HeaderText.Text = Strings.Get("QuickCaptureTitle");
-        CaptureTextBox.PlaceholderText = Strings.Get("QuickCapturePlaceholder");
-        HintText.Text = Strings.Get("QuickCaptureHint");
-        SaveButton.Content = Strings.Get("QuickCaptureSave");
+        Title = Strings.Get(StringKeys.QuickCaptureTitle);
+        HeaderText.Text = Strings.Get(StringKeys.QuickCaptureTitle);
+        CaptureTextBox.PlaceholderText = Strings.Get(StringKeys.QuickCapturePlaceholder);
+        HintText.Text = Strings.Get(StringKeys.QuickCaptureHint);
+        SaveButton.Content = Strings.Get(StringKeys.QuickCaptureSave);
     }
 
     public void FocusInput()
@@ -94,7 +94,7 @@ public sealed partial class QuickCaptureWindow : Window
             VaultOpenResult open = await _services.Vault.GetVaultAsync();
             if (open.Store is null)
             {
-                throw new InvalidOperationException(Strings.Get("QuickCaptureNoVault"));
+                throw new InvalidOperationException(Strings.Get(StringKeys.QuickCaptureNoVault));
             }
 
             NoteDraft draft = NoteDraft.CreateNew();
@@ -104,7 +104,7 @@ public sealed partial class QuickCaptureWindow : Window
         }
         catch (Exception exception)
         {
-            ErrorText.Text = Strings.Format("QuickCaptureFailed", exception.Message);
+            ErrorText.Text = Strings.Format(StringKeys.QuickCaptureFailed, exception.Message);
             ErrorText.Visibility = Visibility.Visible;
         }
         finally

@@ -9,14 +9,14 @@ internal static class VaultProblemText
     {
         return result.Problem switch
         {
-            VaultProblem.DirectoryMissing => Strings.Get("VaultProblemDirectoryMissing"),
-            VaultProblem.FormatInvalid => Strings.Format("VaultProblemFormatInvalid", result.Detail ?? string.Empty),
-            VaultProblem.SchemaMismatch => Strings.Format("VaultProblemSchemaMismatch", result.Detail ?? string.Empty),
-            VaultProblem.FormatVersionTooNew => Strings.Format("VaultProblemFormatVersionTooNew", result.Detail ?? string.Empty),
-            VaultProblem.Encrypted => Strings.Get("VaultProblemEncrypted"),
-            VaultProblem.ProbeFailed => Strings.Format("VaultProblemProbeFailed", result.Detail ?? string.Empty),
-            VaultProblem.GitInvalid => Strings.Get("VaultProblemGitInvalid"),
-            _ => Strings.Get("VaultProblemOpened"),
+            VaultProblem.DirectoryMissing => Strings.Get(StringKeys.VaultProblemDirectoryMissing),
+            VaultProblem.FormatInvalid => Strings.Format(StringKeys.VaultProblemFormatInvalid, result.Detail ?? string.Empty),
+            VaultProblem.SchemaMismatch => Strings.Format(StringKeys.VaultProblemSchemaMismatch, result.Detail ?? string.Empty),
+            VaultProblem.FormatVersionTooNew => Strings.Format(StringKeys.VaultProblemFormatVersionTooNew, result.Detail ?? string.Empty),
+            VaultProblem.Encrypted => Strings.Get(StringKeys.VaultProblemEncrypted),
+            VaultProblem.ProbeFailed => Strings.Format(StringKeys.VaultProblemProbeFailed, result.Detail ?? string.Empty),
+            VaultProblem.GitInvalid => Strings.Get(StringKeys.VaultProblemGitInvalid),
+            _ => Strings.Get(StringKeys.VaultProblemOpened),
         };
     }
 }

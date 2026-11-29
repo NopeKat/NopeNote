@@ -28,7 +28,7 @@ public sealed partial class NotesPage : INoteBatchObserver
 
         string? selected = ViewModel.FolderFilter;
         FolderFilterComboBox.Items.Clear();
-        FolderFilterComboBox.Items.Add(CreateFolderItem(Strings.Get("NotesAllFolders"), null));
+        FolderFilterComboBox.Items.Add(CreateFolderItem(Strings.Get(StringKeys.NotesAllFolders), null));
 
         foreach (string folder in ViewModel.GetAvailableFolders())
         {

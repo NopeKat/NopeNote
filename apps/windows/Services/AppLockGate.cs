@@ -35,7 +35,7 @@ internal sealed class AppLockGate
                 continue;
             }
 
-            PasswordBox input = new() { PlaceholderText = Strings.Get("AppLockPasswordPlaceholder") };
+            PasswordBox input = new() { PlaceholderText = Strings.Get(StringKeys.AppLockPasswordPlaceholder) };
             StackPanel panel = new() { Spacing = 8 };
             panel.Children.Add(input);
             if (error is not null)
@@ -46,10 +46,10 @@ internal sealed class AppLockGate
             ContentDialog dialog = new()
             {
                 XamlRoot = root,
-                Title = Strings.Get("AppLockTitle"),
+                Title = Strings.Get(StringKeys.AppLockTitle),
                 Content = panel,
-                PrimaryButtonText = Strings.Get("AppLockUnlock"),
-                CloseButtonText = Strings.Get("AppLockExit"),
+                PrimaryButtonText = Strings.Get(StringKeys.AppLockUnlock),
+                CloseButtonText = Strings.Get(StringKeys.AppLockExit),
                 DefaultButton = ContentDialogButton.Primary,
             };
 
@@ -63,7 +63,7 @@ internal sealed class AppLockGate
                 return true;
             }
 
-            error = Strings.Get("AppLockWrongPassword");
+            error = Strings.Get(StringKeys.AppLockWrongPassword);
             await Task.Delay(50);
         }
     }

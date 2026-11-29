@@ -24,9 +24,9 @@ public sealed partial class TrashPage : Page
 
         ContentDialog dialog = Dialogs.Confirm(
             XamlRoot,
-            Strings.Get("TrashPurgeDialogTitle"),
-            Strings.Get("TrashPurgeSelectedDialogBody"),
-            Strings.Get("TrashPurgeDialogPrimary"),
+            Strings.Get(StringKeys.TrashPurgeDialogTitle),
+            Strings.Get(StringKeys.TrashPurgeSelectedDialogBody),
+            Strings.Get(StringKeys.TrashPurgeDialogPrimary),
             ContentDialogButton.Close);
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
@@ -38,13 +38,13 @@ public sealed partial class TrashPage : Page
         if (failed > 0)
         {
             ShowStatus(
-                Strings.Get("TrashPurgeFailedTitle"),
-                Strings.Format("TrashBatchPurgeFailedMessage", failed),
+                Strings.Get(StringKeys.TrashPurgeFailedTitle),
+                Strings.Format(StringKeys.TrashBatchPurgeFailedMessage, failed),
                 InfoBarSeverity.Warning);
         }
         else
         {
-            ShowSuccess(Strings.Format("TrashPurgedMessage", selected.Length));
+            ShowSuccess(Strings.Format(StringKeys.TrashPurgedMessage, selected.Length));
         }
     }
 
@@ -58,9 +58,9 @@ public sealed partial class TrashPage : Page
 
         ContentDialog dialog = Dialogs.Confirm(
             XamlRoot,
-            Strings.Get("TrashEmptyDialogTitle"),
-            Strings.Get("TrashEmptyDialogBody"),
-            Strings.Get("TrashEmptyDialogPrimary"),
+            Strings.Get(StringKeys.TrashEmptyDialogTitle),
+            Strings.Get(StringKeys.TrashEmptyDialogBody),
+            Strings.Get(StringKeys.TrashEmptyDialogPrimary),
             ContentDialogButton.Close);
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
@@ -72,13 +72,13 @@ public sealed partial class TrashPage : Page
         if (failed > 0)
         {
             ShowStatus(
-                Strings.Get("TrashPurgeFailedTitle"),
-                Strings.Format("TrashBatchPurgeFailedMessage", failed),
+                Strings.Get(StringKeys.TrashPurgeFailedTitle),
+                Strings.Format(StringKeys.TrashBatchPurgeFailedMessage, failed),
                 InfoBarSeverity.Warning);
         }
         else
         {
-            ShowSuccess(Strings.Get("TrashEmptiedMessage"));
+            ShowSuccess(Strings.Get(StringKeys.TrashEmptiedMessage));
         }
     }
 

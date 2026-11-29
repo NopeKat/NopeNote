@@ -32,10 +32,10 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
         _services = services;
         InitializeComponent();
 
-        Title = Strings.Get("NoteWindowTitle");
-        SaveButton.Content = Strings.Get("NoteWindowSave");
-        CloseButton.Content = Strings.Get("CommonClose");
-        OpenCopyButton.Content = Strings.Get("ConflictShowCopy");
+        Title = Strings.Get(StringKeys.NoteWindowTitle);
+        SaveButton.Content = Strings.Get(StringKeys.NoteWindowSave);
+        CloseButton.Content = Strings.Get(StringKeys.CommonClose);
+        OpenCopyButton.Content = Strings.Get(StringKeys.ConflictShowCopy);
         _autoSaveTimer.Interval = TimeSpan.FromSeconds(1.2);
         _autoSaveTimer.Tick += AutoSaveTimer_Tick;
         AppWindow.SetIcon("Assets/Tiles/NopeNoteIcon.ico");
@@ -71,7 +71,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
             NoteDocument? document = await opened.Store.ReadNoteAsync(_noteId);
             if (document is null)
             {
-                ShowError(Strings.Get("NoteWindowMissing"));
+                ShowError(Strings.Get(StringKeys.NoteWindowMissing));
                 return;
             }
 
@@ -111,7 +111,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
     {
         if (NoteBodySize.IsOverNoticeThreshold(Editor.Text))
         {
-            StatusTextBlock.Text = Strings.Get("NoteBodyTooLarge");
+            StatusTextBlock.Text = Strings.Get(StringKeys.NoteBodyTooLarge);
         }
     }
 
@@ -144,14 +144,14 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
         string text = Editor.Text;
         if (!draft.IsDirty(text))
         {
-            StatusTextBlock.Text = Strings.Get("NoteWindowSaved");
+            StatusTextBlock.Text = Strings.Get(StringKeys.NoteWindowSaved);
             return true;
         }
 
         IVaultStore? store = _services.Vault.Store;
         if (store is null)
         {
-            ShowError(Strings.Get("NoteWindowMissing"));
+            ShowError(Strings.Get(StringKeys.NoteWindowMissing));
             return false;
         }
 
@@ -170,7 +170,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
     void INoteDraftSaveObserver.Saved(NoteDocument document)
     {
         TitleTextBlock.Text = NoteTitle.Display(document.Summary.Title);
-        StatusTextBlock.Text = Strings.Get("NoteWindowSaved");
+        StatusTextBlock.Text = Strings.Get(StringKeys.NoteWindowSaved);
         UpdateBodySizeStatus();
         _services.Vault.NotifyDataChanged();
     }
@@ -193,7 +193,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
     {
         string fullPath = NoteConflictPath.Resolve(conflictPath, vaultRoot);
         _conflictPath = fullPath;
-        ErrorTextBlock.Text = Strings.Format("NoteWindowConflict", fullPath);
+        ErrorTextBlock.Text = Strings.Format(StringKeys.NoteWindowConflict, fullPath);
         ErrorTextBlock.Visibility = Visibility.Visible;
         OpenCopyButton.Visibility = Visibility.Visible;
     }
@@ -207,7 +207,7 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
 
         if (!ConflictNotice.TryShowInExplorer(_conflictPath))
         {
-            ErrorTextBlock.Text = Strings.Get("ConflictOpenFailed");
+            ErrorTextBlock.Text = Strings.Get(StringKeys.ConflictOpenFailed);
         }
     }
 
@@ -264,11 +264,11 @@ public sealed partial class NoteWindow : Window, INoteDraftSaveObserver
         ContentDialog dialog = new()
         {
             XamlRoot = RootGrid.XamlRoot,
-            Title = Strings.Get("NoteWindowUnsavedTitle"),
-            Content = Strings.Get("NoteWindowUnsavedBody"),
-            PrimaryButtonText = Strings.Get("NoteWindowSave"),
-            SecondaryButtonText = Strings.Get("NoteWindowDiscard"),
-            CloseButtonText = Strings.Get("CommonCancel"),
+            Title = Strings.Get(StringKeys.NoteWindowUnsavedTitle),
+            Content = Strings.Get(StringKeys.NoteWindowUnsavedBody),
+            PrimaryButtonText = Strings.Get(StringKeys.NoteWindowSave),
+            SecondaryButtonText = Strings.Get(StringKeys.NoteWindowDiscard),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = ContentDialogButton.Primary,
         };
 

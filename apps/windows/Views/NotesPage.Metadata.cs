@@ -82,15 +82,15 @@ public sealed partial class NotesPage : INoteMetadataObserver
         UpdateMetadataBar(note);
         MarkDataChanged();
         RefreshNotes();
-        SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaved");
+        SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesStatusSaved);
     }
 
     void INoteMetadataObserver.ReloadFailed(Exception exception)
     {
         FileLog.Warn($"metadata conflict reload failed: {exception.Message}");
         ShowError(
-            Strings.Get("NotesLoadFailedTitle"),
-            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            Strings.Get(StringKeys.NotesLoadFailedTitle),
+            $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
             RetryOperation.None,
             null);
     }
@@ -99,8 +99,8 @@ public sealed partial class NotesPage : INoteMetadataObserver
     {
         ClearSelection(persist: false);
         ShowError(
-            Strings.Get("NotesNoteDeletedTitle"),
-            Strings.Get("NotesNoteDeletedMessage"),
+            Strings.Get(StringKeys.NotesNoteDeletedTitle),
+            Strings.Get(StringKeys.NotesNoteDeletedMessage),
             RetryOperation.None,
             null);
     }
@@ -130,8 +130,8 @@ public sealed partial class NotesPage : INoteMetadataObserver
     {
         UpdateMetadataBar(note);
         ShowError(
-            Strings.Get("NotesMetadataFailedTitle"),
-            $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+            Strings.Get(StringKeys.NotesMetadataFailedTitle),
+            $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
             RetryOperation.None,
             null);
     }

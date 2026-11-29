@@ -66,7 +66,7 @@ public sealed partial class NotesPage : Page
 
             if (ReferenceEquals(_page.SelectedNote, note))
             {
-                _page.SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaved");
+                _page.SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesStatusSaved);
             }
         }
 
@@ -74,7 +74,7 @@ public sealed partial class NotesPage : Page
         {
             if (ReferenceEquals(_page.SelectedNote, note))
             {
-                _page.SaveStatusTextBlock.Text = Strings.Get("NotesStatusNotSaved");
+                _page.SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesStatusNotSaved);
             }
         }
 
@@ -83,8 +83,8 @@ public sealed partial class NotesPage : Page
 
         public void NoteSaveFailed(Note note, Exception exception)
             => _page.ShowError(
-                Strings.Get("NotesSaveFailedTitle"),
-                $"{NotesPage.Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                Strings.Get(StringKeys.NotesSaveFailedTitle),
+                $"{NotesPage.Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
                 exception is VaultTimeoutException { MayHaveCompleted: true }
                     ? RetryOperation.None
                     : RetryOperation.SaveNote,

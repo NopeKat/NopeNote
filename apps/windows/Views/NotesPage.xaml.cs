@@ -50,13 +50,13 @@ public sealed partial class NotesPage : Page
             new NoteSaveAdapter(() => ViewModel.Store),
             NoteSaveLog.Instance);
         InitializeComponent();
-        NoteEditor.Header = Strings.Get("NotesEditorHeader");
-        HistoryButton.Label = Strings.Get("NotesHistoryButtonLabel");
-        TagsEditor.PlaceholderText = Strings.Get("NotesTagsPlaceholder");
-        PinCheckBox.Content = Strings.Get("NotesPinLabel");
-        VaultNoticeDismiss.Content = Strings.Get("VaultDiagnosticsDismiss");
+        NoteEditor.Header = Strings.Get(StringKeys.NotesEditorHeader);
+        HistoryButton.Label = Strings.Get(StringKeys.NotesHistoryButtonLabel);
+        TagsEditor.PlaceholderText = Strings.Get(StringKeys.NotesTagsPlaceholder);
+        PinCheckBox.Content = Strings.Get(StringKeys.NotesPinLabel);
+        VaultNoticeDismiss.Content = Strings.Get(StringKeys.VaultDiagnosticsDismiss);
         ApplyToolbarStrings();
-        AttachmentDropHintText.Text = Strings.Get("NotesAttachmentDropCaption");
+        AttachmentDropHintText.Text = Strings.Get(StringKeys.NotesAttachmentDropCaption);
         InitializeFeatures();
         _autoSaveTimer.Interval = TimeSpan.FromSeconds(1.2);
         _autoSaveTimer.Tick += AutoSaveTimer_Tick;
@@ -160,8 +160,8 @@ public sealed partial class NotesPage : Page
     {
         DispatcherQueue.TryEnqueue(
             () => ShowError(
-                Strings.Get("GitCommitFailedTitle"),
-                Strings.Format("GitCommitFailedMessage", message),
+                Strings.Get(StringKeys.GitCommitFailedTitle),
+                Strings.Format(StringKeys.GitCommitFailedMessage, message),
                 RetryOperation.None,
                 null,
                 InfoBarSeverity.Warning));

@@ -32,9 +32,9 @@ public sealed partial class NotesPage : Page
         _previewTimer.Start();
 
         if (!_saveQueue.IsSaving &&
-            SaveStatusTextBlock.Text != Strings.Get("NotesStatusNotSaved"))
+            SaveStatusTextBlock.Text != Strings.Get(StringKeys.NotesStatusNotSaved))
         {
-            SaveStatusTextBlock.Text = Strings.Get("NotesStatusEdited");
+            SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesStatusEdited);
         }
     }
 
@@ -49,7 +49,7 @@ public sealed partial class NotesPage : Page
         bool oversized = NoteBodySize.IsOverNoticeThreshold(NoteEditor.Text);
         if (oversized)
         {
-            NoteSizeNoticeTextBlock.Text = Strings.Get("NoteBodyTooLarge");
+            NoteSizeNoticeTextBlock.Text = Strings.Get(StringKeys.NoteBodyTooLarge);
         }
 
         NoteSizeNoticeTextBlock.Visibility = oversized ? Visibility.Visible : Visibility.Collapsed;
@@ -86,12 +86,12 @@ public sealed partial class NotesPage : Page
 
         if (_saveQueue.IsSaving)
         {
-            SaveStatusTextBlock.Text = Strings.Get("NotesStatusSaving");
+            SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesStatusSaving);
             return;
         }
 
         // 保存队列结束时若没有分支写入结果，不能把“正在保存”留在界面上。
-        if (SaveStatusTextBlock.Text == Strings.Get("NotesStatusSaving"))
+        if (SaveStatusTextBlock.Text == Strings.Get(StringKeys.NotesStatusSaving))
         {
             SaveStatusTextBlock.Text = string.Empty;
         }

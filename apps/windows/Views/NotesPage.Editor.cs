@@ -23,13 +23,13 @@ public sealed partial class NotesPage : INoteBatchObserver
     // ---------- Markdown 工具与预览 ----------
 
     private void BoldButton_Click(object sender, RoutedEventArgs e)
-        => WrapSelection("**", "**", Strings.Get("NotesBoldPlaceholder"));
+        => WrapSelection("**", "**", Strings.Get(StringKeys.NotesBoldPlaceholder));
 
     private void ItalicButton_Click(object sender, RoutedEventArgs e)
-        => WrapSelection("*", "*", Strings.Get("NotesItalicPlaceholder"));
+        => WrapSelection("*", "*", Strings.Get(StringKeys.NotesItalicPlaceholder));
 
     private void CodeButton_Click(object sender, RoutedEventArgs e)
-        => WrapSelection("`", "`", Strings.Get("NotesCodePlaceholder"));
+        => WrapSelection("`", "`", Strings.Get(StringKeys.NotesCodePlaceholder));
 
     private void HeadingButton_Click(object sender, RoutedEventArgs e)
         => InsertLinePrefix("## ");
@@ -66,11 +66,11 @@ public sealed partial class NotesPage : INoteBatchObserver
         ContentDialog dialog = new()
         {
             XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesLinkNoteTitle"),
+            Title = Strings.Get(StringKeys.NotesLinkNoteTitle),
             Content = list,
-            PrimaryButtonText = Strings.Get("NotesBatchApply"),
+            PrimaryButtonText = Strings.Get(StringKeys.NotesBatchApply),
             IsPrimaryButtonEnabled = candidates.Count > 0,
-            CloseButtonText = Strings.Get("CommonCancel"),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = ContentDialogButton.Primary,
         };
 

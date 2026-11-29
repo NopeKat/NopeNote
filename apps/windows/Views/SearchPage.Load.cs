@@ -91,7 +91,7 @@ public sealed partial class SearchPage : Page
         bool indexed = _services.SearchIndex.IsEnabled;
         if (indexed)
         {
-            IndexNoticeTextBlock.Text = Strings.Get("SearchIndexNotice");
+            IndexNoticeTextBlock.Text = Strings.Get(StringKeys.SearchIndexNotice);
         }
 
         IndexNoticeTextBlock.Visibility = indexed ? Visibility.Visible : Visibility.Collapsed;
@@ -100,9 +100,9 @@ public sealed partial class SearchPage : Page
     private void ShowError(string detail)
     {
         _loadFailed = true;
-        string hint = Strings.Get("NotesVaultOpenFailedHint");
+        string hint = Strings.Get(StringKeys.NotesVaultOpenFailedHint);
         ErrorInfoBar.Message = string.IsNullOrWhiteSpace(detail)
-            ? Strings.Get("SearchPageVaultError")
+            ? Strings.Get(StringKeys.SearchPageVaultError)
             : $"{detail} {hint}";
         ErrorInfoBar.IsOpen = true;
     }

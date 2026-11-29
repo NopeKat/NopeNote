@@ -39,8 +39,8 @@ public sealed partial class NotesPage : Page
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesHistoryFailedTitle"),
-                $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                Strings.Get(StringKeys.NotesHistoryFailedTitle),
+                $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
                 RetryOperation.None,
                 null);
             return;
@@ -51,9 +51,9 @@ public sealed partial class NotesPage : Page
             ContentDialog emptyDialog = new()
             {
                 XamlRoot = XamlRoot,
-                Title = Strings.Get("NotesHistoryTitle"),
-                Content = Strings.Get("NotesHistoryEmpty"),
-                CloseButtonText = Strings.Get("CommonCancel"),
+                Title = Strings.Get(StringKeys.NotesHistoryTitle),
+                Content = Strings.Get(StringKeys.NotesHistoryEmpty),
+                CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             };
             await DialogHost.ShowAsync(emptyDialog);
             return;
@@ -93,10 +93,10 @@ public sealed partial class NotesPage : Page
         ContentDialog dialog = new()
         {
             XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesHistoryTitle"),
+            Title = Strings.Get(StringKeys.NotesHistoryTitle),
             Content = panel,
-            PrimaryButtonText = Strings.Get("NotesHistoryRestore"),
-            CloseButtonText = Strings.Get("CommonCancel"),
+            PrimaryButtonText = Strings.Get(StringKeys.NotesHistoryRestore),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = ContentDialogButton.Primary,
             IsPrimaryButtonEnabled = false,
         };
@@ -147,8 +147,8 @@ public sealed partial class NotesPage : Page
             {
                 ClearSelection(persist: false);
                 ShowError(
-                    Strings.Get("NotesNoteDeletedTitle"),
-                    Strings.Get("NotesNoteDeletedMessage"),
+                    Strings.Get(StringKeys.NotesNoteDeletedTitle),
+                    Strings.Get(StringKeys.NotesNoteDeletedMessage),
                     RetryOperation.None,
                     null);
                 return;
@@ -162,13 +162,13 @@ public sealed partial class NotesPage : Page
             note.ApplyRestoredDocument(updated);
             Bindings.Update();
             MarkDataChanged();
-            SaveStatusTextBlock.Text = Strings.Get("NotesHistoryRestored");
+            SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesHistoryRestored);
         }
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesHistoryFailedTitle"),
-                $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                Strings.Get(StringKeys.NotesHistoryFailedTitle),
+                $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
                 RetryOperation.None,
                 null);
         }

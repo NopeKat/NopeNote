@@ -32,7 +32,7 @@ public sealed partial class NotesPage : INoteBatchObserver
     {
         _batchMode = enabled;
         BatchBar.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
-        BatchButton.Label = enabled ? Strings.Get("NotesBatchDone") : Strings.Get("NotesBatchButton");
+        BatchButton.Label = enabled ? Strings.Get(StringKeys.NotesBatchDone) : Strings.Get(StringKeys.NotesBatchButton);
 
         foreach (Note note in ViewModel.AllNotes)
         {
@@ -63,7 +63,7 @@ public sealed partial class NotesPage : INoteBatchObserver
     private void UpdateBatchCount()
     {
         int count = NoteBatchSelection.Count(ViewModel.AllNotes);
-        BatchCountTextBlock.Text = Strings.Format("NotesBatchCount", count);
+        BatchCountTextBlock.Text = Strings.Format(StringKeys.NotesBatchCount, count);
         BatchTagButton.IsEnabled = count > 0;
         BatchMoveButton.IsEnabled = count > 0;
         BatchDeleteButton.IsEnabled = count > 0;

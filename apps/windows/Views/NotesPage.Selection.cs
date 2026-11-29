@@ -77,7 +77,7 @@ public sealed partial class NotesPage : Page
         }
         NoteEditor.IsEnabled = false;
         NoteEditor.Text = string.Empty;
-        NoteDateTextBlock.Text = Strings.Get("NotesSelectPlaceholder");
+        NoteDateTextBlock.Text = Strings.Get(StringKeys.NotesSelectPlaceholder);
         DeleteNoteButton.IsEnabled = false;
         HistoryButton.Visibility = Visibility.Collapsed;
         UpdateMetadataBar(null);
@@ -106,7 +106,7 @@ public sealed partial class NotesPage : Page
 
         if (!isLoading)
         {
-            EmptyStateTextBlock.Text = Strings.Get("NotesEmptyDefault");
+            EmptyStateTextBlock.Text = Strings.Get(StringKeys.NotesEmptyDefault);
         }
     }
 

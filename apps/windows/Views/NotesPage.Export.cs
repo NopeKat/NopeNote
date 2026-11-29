@@ -41,7 +41,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesExportFailedTitle"),
+                Strings.Get(StringKeys.NotesExportFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);
@@ -80,7 +80,7 @@ public sealed partial class NotesPage : INoteBatchObserver
             note.DisplayTitle,
             NoteEditor.Text,
             format);
-        SaveStatusTextBlock.Text = Strings.Get("NotesExportDone");
+        SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesExportDone);
     }
 
     private void CopyNoteButton_Click(object sender, RoutedEventArgs e)
@@ -95,12 +95,12 @@ public sealed partial class NotesPage : INoteBatchObserver
             DataPackage package = new();
             package.SetText(NoteEditor.Text);
             Clipboard.SetContent(package);
-            SaveStatusTextBlock.Text = Strings.Get("NotesCopyDone");
+            SaveStatusTextBlock.Text = Strings.Get(StringKeys.NotesCopyDone);
         }
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesCopyFailedTitle"),
+                Strings.Get(StringKeys.NotesCopyFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);

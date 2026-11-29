@@ -33,7 +33,7 @@ public sealed partial class NotesPage : Page
 
         string? selected = ViewModel.TagFilter;
         TagFilterComboBox.Items.Clear();
-        TagFilterComboBox.Items.Add(CreateTagItem(Strings.Get("NotesAllTags"), null));
+        TagFilterComboBox.Items.Add(CreateTagItem(Strings.Get(StringKeys.NotesAllTags), null));
 
         foreach (string tag in ViewModel.GetAvailableTags())
         {

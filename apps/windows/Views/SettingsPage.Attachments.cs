@@ -24,7 +24,7 @@ public sealed partial class SettingsPage : Page
         AttachmentPurgeButton.IsEnabled = writable && store is not null && AttachmentGc.HasQuarantine(store);
         if (!writable)
         {
-            AttachmentGcStatus.Text = Strings.Get("AttachmentGcReadOnly");
+            AttachmentGcStatus.Text = Strings.Get(StringKeys.AttachmentGcReadOnly);
         }
     }
 
@@ -43,8 +43,8 @@ public sealed partial class SettingsPage : Page
             _attachmentPlan = plan;
             AttachmentCleanButton.IsEnabled = plan.Count > 0;
             AttachmentGcStatus.Text = plan.Count == 0
-                ? Strings.Get("AttachmentGcNone")
-                : Strings.Format("AttachmentGcScanResult", plan.Count, FormatBytes(plan.Bytes));
+                ? Strings.Get(StringKeys.AttachmentGcNone)
+                : Strings.Format(StringKeys.AttachmentGcScanResult, plan.Count, FormatBytes(plan.Bytes));
         }
         catch (Exception exception)
         {
@@ -67,9 +67,9 @@ public sealed partial class SettingsPage : Page
 
         ContentDialog confirm = Dialogs.Confirm(
             XamlRoot,
-            Strings.Get("AttachmentGcConfirmTitle"),
-            Strings.Format("AttachmentGcConfirmBody", plan.Count, FormatBytes(plan.Bytes)),
-            Strings.Get("SettingsAttachmentCleanButton"));
+            Strings.Get(StringKeys.AttachmentGcConfirmTitle),
+            Strings.Format(StringKeys.AttachmentGcConfirmBody, plan.Count, FormatBytes(plan.Bytes)),
+            Strings.Get(StringKeys.SettingsAttachmentCleanButton));
 
         if (await DialogHost.ShowAsync(confirm) != ContentDialogResult.Primary)
         {
@@ -87,7 +87,7 @@ public sealed partial class SettingsPage : Page
 
             await store.FlushAsync().ConfigureAwait(true);
             _attachmentPlan = null;
-            AttachmentGcStatus.Text = Strings.Format("AttachmentGcMoved", moved, FormatBytes(plan.Bytes));
+            AttachmentGcStatus.Text = Strings.Format(StringKeys.AttachmentGcMoved, moved, FormatBytes(plan.Bytes));
             UpdateAttachmentGcState();
         }
         catch (Exception exception)
@@ -107,9 +107,9 @@ public sealed partial class SettingsPage : Page
 
         ContentDialog confirm = Dialogs.Confirm(
             XamlRoot,
-            Strings.Get("AttachmentGcPurgeTitle"),
-            Strings.Get("AttachmentGcPurgeBody"),
-            Strings.Get("SettingsAttachmentPurgeButton"));
+            Strings.Get(StringKeys.AttachmentGcPurgeTitle),
+            Strings.Get(StringKeys.AttachmentGcPurgeBody),
+            Strings.Get(StringKeys.SettingsAttachmentPurgeButton));
 
         if (await DialogHost.ShowAsync(confirm) != ContentDialogResult.Primary)
         {
@@ -120,7 +120,7 @@ public sealed partial class SettingsPage : Page
         try
         {
             int deleted = await Task.Run(() => AttachmentGc.PurgeQuarantine(store)).ConfigureAwait(true);
-            AttachmentGcStatus.Text = Strings.Format("AttachmentGcPurged", deleted);
+            AttachmentGcStatus.Text = Strings.Format(StringKeys.AttachmentGcPurged, deleted);
             UpdateAttachmentGcState();
         }
         catch (Exception exception)

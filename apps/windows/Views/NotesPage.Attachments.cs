@@ -51,7 +51,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesAttachmentFailedTitle"),
+                Strings.Get(StringKeys.NotesAttachmentFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);
@@ -69,7 +69,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         if (accepted)
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = Strings.Get("NotesAttachmentDropCaption");
+            e.DragUIOverride.Caption = Strings.Get(StringKeys.NotesAttachmentDropCaption);
             e.DragUIOverride.IsCaptionVisible = true;
         }
     }
@@ -100,7 +100,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesAttachmentFailedTitle"),
+                Strings.Get(StringKeys.NotesAttachmentFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);
@@ -119,7 +119,7 @@ public sealed partial class NotesPage : INoteBatchObserver
             catch (Exception exception)
             {
                 ShowError(
-                    Strings.Get("NotesAttachmentFailedTitle"),
+                    Strings.Get(StringKeys.NotesAttachmentFailedTitle),
                     Describe(exception),
                     RetryOperation.None,
                     null);

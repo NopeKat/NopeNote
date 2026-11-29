@@ -58,12 +58,12 @@ public sealed partial class NotesPage : INoteBatchObserver
         {
             TemplateMenu.Items.Add(new MenuFlyoutItem
             {
-                Text = Strings.Get("NotesNoTemplates"),
+                Text = Strings.Get(StringKeys.NotesNoTemplates),
                 IsEnabled = false,
             });
         }
 
-        MenuFlyoutItem saveItem = new() { Text = Strings.Get("NotesSaveAsTemplate") };
+        MenuFlyoutItem saveItem = new() { Text = Strings.Get(StringKeys.NotesSaveAsTemplate) };
         saveItem.Click += SaveAsTemplateItem_Click;
         TemplateMenu.Items.Add(new MenuFlyoutSeparator());
         TemplateMenu.Items.Add(saveItem);
@@ -90,7 +90,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesTemplateFailedTitle"),
+                Strings.Get(StringKeys.NotesTemplateFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);
@@ -106,7 +106,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesTemplateFailedTitle"),
+                Strings.Get(StringKeys.NotesTemplateFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);
@@ -123,13 +123,13 @@ public sealed partial class NotesPage : INoteBatchObserver
         TextBox input = new()
         {
             Text = SelectedNote.DisplayTitle,
-            PlaceholderText = Strings.Get("NotesTemplateNamePlaceholder"),
+            PlaceholderText = Strings.Get(StringKeys.NotesTemplateNamePlaceholder),
         };
         ContentDialog dialog = Dialogs.Prompt(
             XamlRoot,
-            Strings.Get("NotesSaveTemplateTitle"),
+            Strings.Get(StringKeys.NotesSaveTemplateTitle),
             input,
-            Strings.Get("NotesBatchApply"));
+            Strings.Get(StringKeys.NotesBatchApply));
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
@@ -161,7 +161,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         catch (Exception exception)
         {
             ShowError(
-                Strings.Get("NotesTemplateFailedTitle"),
+                Strings.Get(StringKeys.NotesTemplateFailedTitle),
                 Describe(exception),
                 RetryOperation.None,
                 null);
@@ -201,8 +201,8 @@ public sealed partial class NotesPage : INoteBatchObserver
         if (!_services.Vault.IsWritable)
         {
             ShowError(
-                Strings.Get("NotesVaultReadOnlyCreateTitle"),
-                Strings.Get("NotesVaultReadOnlyCreateMessage"),
+                Strings.Get(StringKeys.NotesVaultReadOnlyCreateTitle),
+                Strings.Get(StringKeys.NotesVaultReadOnlyCreateMessage),
                 RetryOperation.None,
                 null,
                 InfoBarSeverity.Warning);

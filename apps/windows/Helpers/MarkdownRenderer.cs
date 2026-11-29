@@ -107,7 +107,7 @@ internal static partial class MarkdownRenderer
         {
             panel.Children.Add(new TextBlock
             {
-                Text = Strings.Get("NotesPreviewEmpty"),
+                Text = Strings.Get(StringKeys.NotesPreviewEmpty),
                 Foreground = ResourceBrush("TextFillColorSecondaryBrush"),
             });
         }

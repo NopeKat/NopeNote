@@ -23,8 +23,8 @@ public sealed partial class TrashPage : Page
             if (store is null)
             {
                 ShowStatus(
-                    Strings.Get("TrashVaultMissingTitle"),
-                    Strings.Get("TrashVaultMissingMessage"),
+                    Strings.Get(StringKeys.TrashVaultMissingTitle),
+                    Strings.Get(StringKeys.TrashVaultMissingMessage),
                     InfoBarSeverity.Error);
                 return;
             }
@@ -40,8 +40,8 @@ public sealed partial class TrashPage : Page
             if (!store.Capabilities.Writable)
             {
                 ShowStatus(
-                    Strings.Get("TrashReadOnlyTitle"),
-                    Strings.Get("TrashReadOnlyMessage"),
+                    Strings.Get(StringKeys.TrashReadOnlyTitle),
+                    Strings.Get(StringKeys.TrashReadOnlyMessage),
                     InfoBarSeverity.Warning);
             }
             else
@@ -51,7 +51,7 @@ public sealed partial class TrashPage : Page
         }
         catch (Exception exception)
         {
-            ShowStatus(Strings.Get("TrashLoadFailedTitle"), exception.Message, InfoBarSeverity.Error);
+            ShowStatus(Strings.Get(StringKeys.TrashLoadFailedTitle), exception.Message, InfoBarSeverity.Error);
         }
         finally
         {

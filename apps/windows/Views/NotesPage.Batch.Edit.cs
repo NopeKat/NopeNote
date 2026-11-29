@@ -35,12 +35,12 @@ public sealed partial class NotesPage
             return;
         }
 
-        TextBox input = new() { PlaceholderText = Strings.Get("NotesTagsPlaceholder") };
+        TextBox input = new() { PlaceholderText = Strings.Get(StringKeys.NotesTagsPlaceholder) };
         ContentDialog dialog = Dialogs.Prompt(
             XamlRoot,
-            Strings.Get("NotesBatchTagTitle"),
+            Strings.Get(StringKeys.NotesBatchTagTitle),
             input,
-            Strings.Get("NotesBatchApply"));
+            Strings.Get(StringKeys.NotesBatchApply));
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
@@ -80,14 +80,14 @@ public sealed partial class NotesPage
 
         TextBox input = new()
         {
-            PlaceholderText = Strings.Get("NotesFolderPlaceholder"),
+            PlaceholderText = Strings.Get(StringKeys.NotesFolderPlaceholder),
             Text = notes[0].Folder,
         };
         ContentDialog dialog = Dialogs.Prompt(
             XamlRoot,
-            Strings.Get("NotesBatchFolderTitle"),
+            Strings.Get(StringKeys.NotesBatchFolderTitle),
             input,
-            Strings.Get("NotesBatchApply"));
+            Strings.Get(StringKeys.NotesBatchApply));
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {

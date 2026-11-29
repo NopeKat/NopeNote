@@ -75,7 +75,7 @@ public sealed partial class SearchPage : Page
 
     private void UpdateProgressText(int done, int total)
     {
-        ProgressTextBlock.Text = string.Format(Strings.Get("SearchProgressFormat"), done, total);
+        ProgressTextBlock.Text = string.Format(Strings.Get(StringKeys.SearchProgressFormat), done, total);
         ProgressTextBlock.Visibility = Visibility.Visible;
     }
 
@@ -90,7 +90,7 @@ public sealed partial class SearchPage : Page
 
         string? selectedTag = (SearchTagFilter.SelectedItem as ComboBoxItem)?.Tag as string;
         SearchTagFilter.Items.Clear();
-        SearchTagFilter.Items.Add(new ComboBoxItem { Content = Strings.Get("NotesAllTags"), Tag = null });
+        SearchTagFilter.Items.Add(new ComboBoxItem { Content = Strings.Get(StringKeys.NotesAllTags), Tag = null });
         foreach (string tag in ViewModel.GetAvailableTags())
         {
             SearchTagFilter.Items.Add(new ComboBoxItem { Content = tag, Tag = tag });
@@ -112,7 +112,7 @@ public sealed partial class SearchPage : Page
 
         string? selectedFolder = (SearchFolderFilter.SelectedItem as ComboBoxItem)?.Tag as string;
         SearchFolderFilter.Items.Clear();
-        SearchFolderFilter.Items.Add(new ComboBoxItem { Content = Strings.Get("NotesAllFolders"), Tag = null });
+        SearchFolderFilter.Items.Add(new ComboBoxItem { Content = Strings.Get(StringKeys.NotesAllFolders), Tag = null });
         foreach (string folder in ViewModel.GetAvailableFolders())
         {
             SearchFolderFilter.Items.Add(new ComboBoxItem { Content = folder, Tag = folder });
@@ -134,10 +134,10 @@ public sealed partial class SearchPage : Page
 
         int selectedDays = (SearchDateFilter.SelectedItem as ComboBoxItem)?.Tag is int days ? days : 0;
         SearchDateFilter.Items.Clear();
-        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get("SearchDateAny"), Tag = 0 });
-        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get("SearchDateWeek"), Tag = 7 });
-        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get("SearchDateMonth"), Tag = 30 });
-        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get("SearchDateYear"), Tag = 365 });
+        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get(StringKeys.SearchDateAny), Tag = 0 });
+        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get(StringKeys.SearchDateWeek), Tag = 7 });
+        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get(StringKeys.SearchDateMonth), Tag = 30 });
+        SearchDateFilter.Items.Add(new ComboBoxItem { Content = Strings.Get(StringKeys.SearchDateYear), Tag = 365 });
         SearchDateFilter.SelectedIndex = 0;
         foreach (object entry in SearchDateFilter.Items)
         {

@@ -21,11 +21,11 @@ public sealed partial class SettingsPage : Page
     {
         bool locked = _services.Settings.HasAppLock;
         LockCard.Description = locked
-            ? Strings.Get("SettingsLockEnabled")
-            : Strings.Get("SettingsLockDisabled");
+            ? Strings.Get(StringKeys.SettingsLockEnabled)
+            : Strings.Get(StringKeys.SettingsLockDisabled);
         LockButton.Content = locked
-            ? Strings.Get("SettingsLockManage")
-            : Strings.Get("SettingsLockSet");
+            ? Strings.Get(StringKeys.SettingsLockManage)
+            : Strings.Get(StringKeys.SettingsLockSet);
     }
 
     private async void LockButton_Click(object sender, RoutedEventArgs e)
@@ -39,11 +39,11 @@ public sealed partial class SettingsPage : Page
         ContentDialog dialog = new()
         {
             XamlRoot = XamlRoot,
-            Title = Strings.Get("SettingsLockManageTitle"),
-            Content = Strings.Get("SettingsLockManageBody"),
-            PrimaryButtonText = Strings.Get("SettingsLockRemove"),
-            SecondaryButtonText = Strings.Get("SettingsLockChange"),
-            CloseButtonText = Strings.Get("CommonCancel"),
+            Title = Strings.Get(StringKeys.SettingsLockManageTitle),
+            Content = Strings.Get(StringKeys.SettingsLockManageBody),
+            PrimaryButtonText = Strings.Get(StringKeys.SettingsLockRemove),
+            SecondaryButtonText = Strings.Get(StringKeys.SettingsLockChange),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = ContentDialogButton.Close,
         };
 
@@ -63,8 +63,8 @@ public sealed partial class SettingsPage : Page
 
     private async Task ShowSetPasswordDialogAsync()
     {
-        PasswordBox password = new() { PlaceholderText = Strings.Get("SettingsLockPassword") };
-        PasswordBox confirmation = new() { PlaceholderText = Strings.Get("SettingsLockConfirm") };
+        PasswordBox password = new() { PlaceholderText = Strings.Get(StringKeys.SettingsLockPassword) };
+        PasswordBox confirmation = new() { PlaceholderText = Strings.Get(StringKeys.SettingsLockConfirm) };
         TextBlock error = new()
         {
             Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Crimson),
@@ -80,10 +80,10 @@ public sealed partial class SettingsPage : Page
         ContentDialog dialog = new()
         {
             XamlRoot = XamlRoot,
-            Title = Strings.Get("SettingsLockSetTitle"),
+            Title = Strings.Get(StringKeys.SettingsLockSetTitle),
             Content = panel,
-            PrimaryButtonText = Strings.Get("SettingsLockSave"),
-            CloseButtonText = Strings.Get("CommonCancel"),
+            PrimaryButtonText = Strings.Get(StringKeys.SettingsLockSave),
+            CloseButtonText = Strings.Get(StringKeys.CommonCancel),
             DefaultButton = ContentDialogButton.Primary,
         };
 
@@ -98,7 +98,7 @@ public sealed partial class SettingsPage : Page
             string value = password.Password;
             if (value.Length < 4)
             {
-                error.Text = Strings.Get("SettingsLockTooShort");
+                error.Text = Strings.Get(StringKeys.SettingsLockTooShort);
                 error.Visibility = Visibility.Visible;
                 await Task.Delay(50);
                 continue;
@@ -106,7 +106,7 @@ public sealed partial class SettingsPage : Page
 
             if (!string.Equals(value, confirmation.Password, StringComparison.Ordinal))
             {
-                error.Text = Strings.Get("SettingsLockMismatch");
+                error.Text = Strings.Get(StringKeys.SettingsLockMismatch);
                 error.Visibility = Visibility.Visible;
                 await Task.Delay(50);
                 continue;

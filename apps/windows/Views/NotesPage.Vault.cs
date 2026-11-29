@@ -43,8 +43,8 @@ public sealed partial class NotesPage : Page
             {
                 _loadFailed = true;
                 ShowError(
-                    Strings.Get("NotesLoadFailedTitle"),
-                    $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                    Strings.Get(StringKeys.NotesLoadFailedTitle),
+                    $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
                     RetryOperation.LoadNotes,
                     null);
             }
@@ -63,8 +63,8 @@ public sealed partial class NotesPage : Page
                 _loadFailed = true;
                 NewNoteButton.IsEnabled = false;
                 ShowError(
-                    Strings.Get("NotesVaultOpenFailedTitle"),
-                    $"{VaultProblemText.Describe(opened)} {Strings.Get("NotesVaultOpenFailedHint")}",
+                    Strings.Get(StringKeys.NotesVaultOpenFailedTitle),
+                    $"{VaultProblemText.Describe(opened)} {Strings.Get(StringKeys.NotesVaultOpenFailedHint)}",
                     RetryOperation.LoadNotes,
                     null);
                 return;
@@ -81,8 +81,8 @@ public sealed partial class NotesPage : Page
         {
             _loadFailed = true;
             ShowError(
-                Strings.Get("NotesLoadFailedTitle"),
-                $"{Describe(exception)} {Strings.Get("NotesLoadFailedHint")}",
+                Strings.Get(StringKeys.NotesLoadFailedTitle),
+                $"{Describe(exception)} {Strings.Get(StringKeys.NotesLoadFailedHint)}",
                 RetryOperation.LoadNotes,
                 null);
         }
@@ -110,7 +110,7 @@ public sealed partial class NotesPage : Page
         string sample = string.Join(
             "; ",
             report.Issues.Take(3).Select(issue => $"{issue.Code}: {issue.RelativePath}"));
-        VaultNoticeTitle.Text = Strings.Get("VaultDiagnosticsTitle");
+        VaultNoticeTitle.Text = Strings.Get(StringKeys.VaultDiagnosticsTitle);
         VaultNoticeMessage.Text = Strings.Format(
             "VaultDiagnosticsMessage",
             report.Issues.Count,
@@ -131,7 +131,7 @@ public sealed partial class NotesPage : Page
         if (opened.Status != VaultOpenStatus.Opened)
         {
             ShowError(
-                Strings.Get("NotesVaultReadOnlyTitle"),
+                Strings.Get(StringKeys.NotesVaultReadOnlyTitle),
                 VaultProblemText.Describe(opened),
                 RetryOperation.None,
                 null,

@@ -23,7 +23,7 @@ public sealed partial class NotesPage : Page
         {
             if (!ConflictNotice.TryShowInExplorer(_conflictPath))
             {
-                ErrorInfoBar.Message = Strings.Get("ConflictOpenFailed");
+                ErrorInfoBar.Message = Strings.Get(StringKeys.ConflictOpenFailed);
             }
 
             return;
@@ -82,8 +82,8 @@ public sealed partial class NotesPage : Page
         _retryNote = note;
         _conflictPath = conflictPath;
         ErrorRetryButton.Content = conflictPath is null
-            ? Strings.Get("NotesRetryButton.Content")
-            : Strings.Get("ConflictShowCopy");
+            ? Strings.Get(StringKeys.NotesRetryButtonContent)
+            : Strings.Get(StringKeys.ConflictShowCopy);
         ErrorRetryButton.Visibility = conflictPath is not null || operation != RetryOperation.None
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -99,8 +99,8 @@ public sealed partial class NotesPage : Page
     private void ShowConflict(VaultConflictException conflict)    {
         string path = NoteConflictPath.Resolve(conflict.ConflictPath, ViewModel.Store.RootPath);
         ShowError(
-            Strings.Get("NotesConflictTitle"),
-            Strings.Format("NotesConflictMessage", path),
+            Strings.Get(StringKeys.NotesConflictTitle),
+            Strings.Format(StringKeys.NotesConflictMessage, path),
             RetryOperation.None,
             null,
             InfoBarSeverity.Warning,

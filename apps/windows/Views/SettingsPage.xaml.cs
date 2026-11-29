@@ -26,27 +26,27 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
-        AppThemeCard.Header = Strings.Get("SettingsAppThemeHeader");
-        AppThemeCard.Description = Strings.Get("SettingsAppThemeDescription");
-        VaultCard.Header = Strings.Get("SettingsVaultHeader");
-        LockCard.Header = Strings.Get("SettingsLockHeader");
-        ExportCard.Header = Strings.Get("SettingsExportHeader");
-        ExportCard.Description = Strings.Get("SettingsExportDescription");
-        ExportButton.Content = Strings.Get("SettingsExportButton");
-        VersionHistoryCard.Header = Strings.Get("SettingsVersionHistoryHeader");
-        VersionHistoryCard.Description = Strings.Get("SettingsVersionHistoryDescription");
-        AboutExpander.Header = Strings.Get("SettingsAboutHeader");
-        AboutExpander.Description = Strings.Get("SettingsAboutDescription");
-        LanguageCard.Header = Strings.Get("SettingsLanguageHeader");
-        LanguageCard.Description = Strings.Get("SettingsLanguageDescription");
-        AttachmentGcCard.Header = Strings.Get("SettingsAttachmentGcHeader");
-        AttachmentGcCard.Description = Strings.Get("SettingsAttachmentGcDescription");
-        AttachmentScanButton.Content = Strings.Get("SettingsAttachmentScanButton");
-        AttachmentCleanButton.Content = Strings.Get("SettingsAttachmentCleanButton");
-        AttachmentPurgeButton.Content = Strings.Get("SettingsAttachmentPurgeButton");
-        AutomationProperties.SetName(AttachmentScanButton, Strings.Get("SettingsAttachmentScanButton"));
-        AutomationProperties.SetName(AttachmentCleanButton, Strings.Get("SettingsAttachmentCleanButton"));
-        AutomationProperties.SetName(AttachmentPurgeButton, Strings.Get("SettingsAttachmentPurgeButton"));
+        AppThemeCard.Header = Strings.Get(StringKeys.SettingsAppThemeHeader);
+        AppThemeCard.Description = Strings.Get(StringKeys.SettingsAppThemeDescription);
+        VaultCard.Header = Strings.Get(StringKeys.SettingsVaultHeader);
+        LockCard.Header = Strings.Get(StringKeys.SettingsLockHeader);
+        ExportCard.Header = Strings.Get(StringKeys.SettingsExportHeader);
+        ExportCard.Description = Strings.Get(StringKeys.SettingsExportDescription);
+        ExportButton.Content = Strings.Get(StringKeys.SettingsExportButton);
+        VersionHistoryCard.Header = Strings.Get(StringKeys.SettingsVersionHistoryHeader);
+        VersionHistoryCard.Description = Strings.Get(StringKeys.SettingsVersionHistoryDescription);
+        AboutExpander.Header = Strings.Get(StringKeys.SettingsAboutHeader);
+        AboutExpander.Description = Strings.Get(StringKeys.SettingsAboutDescription);
+        LanguageCard.Header = Strings.Get(StringKeys.SettingsLanguageHeader);
+        LanguageCard.Description = Strings.Get(StringKeys.SettingsLanguageDescription);
+        AttachmentGcCard.Header = Strings.Get(StringKeys.SettingsAttachmentGcHeader);
+        AttachmentGcCard.Description = Strings.Get(StringKeys.SettingsAttachmentGcDescription);
+        AttachmentScanButton.Content = Strings.Get(StringKeys.SettingsAttachmentScanButton);
+        AttachmentCleanButton.Content = Strings.Get(StringKeys.SettingsAttachmentCleanButton);
+        AttachmentPurgeButton.Content = Strings.Get(StringKeys.SettingsAttachmentPurgeButton);
+        AutomationProperties.SetName(AttachmentScanButton, Strings.Get(StringKeys.SettingsAttachmentScanButton));
+        AutomationProperties.SetName(AttachmentCleanButton, Strings.Get(StringKeys.SettingsAttachmentCleanButton));
+        AutomationProperties.SetName(AttachmentPurgeButton, Strings.Get(StringKeys.SettingsAttachmentPurgeButton));
         UpdateThemeSelection();
     }
 

@@ -85,10 +85,10 @@ internal sealed class WindowCloseCoordinator
         ContentDialog dialog = new()
         {
             XamlRoot = _rootProvider(),
-            Title = Strings.Get("CloseUnsavedTitle"),
-            Content = Strings.Get("CloseUnsavedBody"),
-            PrimaryButtonText = Strings.Get("CloseUnsavedPrimary"),
-            CloseButtonText = Strings.Get("CloseUnsavedCancel"),
+            Title = Strings.Get(StringKeys.CloseUnsavedTitle),
+            Content = Strings.Get(StringKeys.CloseUnsavedBody),
+            PrimaryButtonText = Strings.Get(StringKeys.CloseUnsavedPrimary),
+            CloseButtonText = Strings.Get(StringKeys.CloseUnsavedCancel),
             DefaultButton = ContentDialogButton.Close,
         };
 

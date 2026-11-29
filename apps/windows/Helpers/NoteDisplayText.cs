@@ -7,11 +7,11 @@ internal sealed class NoteDisplayText : INoteDisplayText
 {
     internal static readonly NoteDisplayText Instance = new();
 
-    public string Untitled => Strings.Get("NotesUntitled");
+    public string Untitled => Strings.Get(StringKeys.NotesUntitled);
 
-    public string Broken => Strings.Get("NotesBrokenNote");
+    public string Broken => Strings.Get(StringKeys.NotesBrokenNote);
 
-    public string Unreadable => Strings.Get("NotesUnreadableNote");
+    public string Unreadable => Strings.Get(StringKeys.NotesUnreadableNote);
 
-    public string SelectionCheckName => Strings.Get("NotesSelectNote");
+    public string SelectionCheckName => Strings.Get(StringKeys.NotesSelectNote);
 }

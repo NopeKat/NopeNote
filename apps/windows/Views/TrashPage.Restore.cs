@@ -45,13 +45,13 @@ public sealed partial class TrashPage : Page
         if (failed > 0)
         {
             ShowStatus(
-                Strings.Get("TrashRestoreFailedTitle"),
-                Strings.Format("TrashBatchRestoreFailedMessage", failed),
+                Strings.Get(StringKeys.TrashRestoreFailedTitle),
+                Strings.Format(StringKeys.TrashBatchRestoreFailedMessage, failed),
                 InfoBarSeverity.Warning);
         }
         else
         {
-            ShowSuccess(Strings.Format("TrashRestoredMessage", selected.Length));
+            ShowSuccess(Strings.Format(StringKeys.TrashRestoredMessage, selected.Length));
         }
     }
 }

@@ -56,7 +56,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         }
 
         BacklinksList.ItemsSource = references;
-        BacklinksHeader.Text = Strings.Format("NotesBacklinksHeader", references.Count);
+        BacklinksHeader.Text = Strings.Format(StringKeys.NotesBacklinksHeader, references.Count);
         BacklinksExpander.Visibility = references.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BacklinksExpander.IsExpanded = false;
     }
