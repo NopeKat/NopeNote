@@ -60,49 +60,10 @@
   </resheader>
 
   <!-- Navigation -->
-  <data name="NavSearch.Content" xml:space="preserve">
-    <value>搜索</value>
-  </data>
-  <data name="NavSearch.AutomationProperties.Name" xml:space="preserve">
-    <value>搜索笔记</value>
-  </data>
-  <data name="NavNotes.Content" xml:space="preserve">
-    <value>笔记</value>
-  </data>
-  <data name="NavNotes.AutomationProperties.Name" xml:space="preserve">
-    <value>笔记</value>
-  </data>
-  <data name="NavTrash.Content" xml:space="preserve">
-    <value>回收站</value>
-  </data>
-  <data name="NavTrash.AutomationProperties.Name" xml:space="preserve">
-    <value>回收站</value>
-  </data>
-  <data name="NavSettings.Content" xml:space="preserve">
-    <value>设置</value>
-  </data>
-  <data name="NavSettings.AutomationProperties.Name" xml:space="preserve">
-    <value>设置</value>
-  </data>
 
   <!-- Search page -->
-  <data name="SearchPageTitle.Text" xml:space="preserve">
-    <value>搜索</value>
-  </data>
-  <data name="SearchPageInput.PlaceholderText" xml:space="preserve">
-    <value>搜索笔记...</value>
-  </data>
-  <data name="SearchPageInput.AutomationProperties.Name" xml:space="preserve">
-    <value>搜索笔记</value>
-  </data>
-  <data name="SearchPageEmpty.Text" xml:space="preserve">
-    <value>输入关键词搜索笔记。</value>
-  </data>
   <data name="SearchPageEmptyHint" xml:space="preserve">
     <value>输入关键词搜索笔记。</value>
-  </data>
-  <data name="SearchPageLoading.AutomationProperties.Name" xml:space="preserve">
-    <value>正在加载笔记</value>
   </data>
   <data name="SearchPageNoResults" xml:space="preserve">
     <value>没有找到匹配的笔记。</value>
@@ -116,58 +77,10 @@
   <data name="SearchIndexNotice" xml:space="preserve">
     <value>当前使用本地索引，结果可能过期，后台正在刷新。</value>
   </data>
-  <data name="SearchResultsList.AutomationProperties.Name" xml:space="preserve">
-    <value>搜索结果</value>
-  </data>
-  <data name="SearchTagFilter.AutomationProperties.Name" xml:space="preserve">
-    <value>标签筛选</value>
-  </data>
-  <data name="SearchFolderFilter.AutomationProperties.Name" xml:space="preserve">
-    <value>文件夹筛选</value>
-  </data>
-  <data name="SearchDateFilter.AutomationProperties.Name" xml:space="preserve">
-    <value>日期筛选</value>
-  </data>
-  <data name="SearchErrorBar.Title" xml:space="preserve">
-    <value>搜索不可用</value>
-  </data>
-  <data name="SearchRetryButton.Content" xml:space="preserve">
-    <value>重试</value>
-  </data>
-  <data name="SearchRetryButton.AutomationProperties.Name" xml:space="preserve">
-    <value>重试加载搜索结果</value>
-  </data>
 
   <!-- Notes page -->
-  <data name="NotesErrorBar.AutomationProperties.Name" xml:space="preserve">
-    <value>笔记错误</value>
-  </data>
   <data name="NotesRetryButton.Content" xml:space="preserve">
     <value>重试</value>
-  </data>
-  <data name="NotesRetryButton.AutomationProperties.Name" xml:space="preserve">
-    <value>重试失败的操作</value>
-  </data>
-  <data name="NotesBackButton.Label" xml:space="preserve">
-    <value>返回</value>
-  </data>
-  <data name="NotesBackButton.AutomationProperties.Name" xml:space="preserve">
-    <value>返回笔记列表</value>
-  </data>
-  <data name="NotesNewButton.Label" xml:space="preserve">
-    <value>新建笔记</value>
-  </data>
-  <data name="NotesNewButton.AutomationProperties.Name" xml:space="preserve">
-    <value>新建笔记</value>
-  </data>
-  <data name="NotesDeleteButton.Label" xml:space="preserve">
-    <value>删除</value>
-  </data>
-  <data name="NotesDeleteButton.AutomationProperties.Name" xml:space="preserve">
-    <value>删除笔记</value>
-  </data>
-  <data name="NotesCommandBarTitle.Text" xml:space="preserve">
-    <value>快速笔记</value>
   </data>
   <data name="NotesUntitled" xml:space="preserve">
     <value>无标题笔记</value>
@@ -184,157 +97,10 @@
   <data name="NotesNoteDeletedMessage" xml:space="preserve">
     <value>这篇笔记已被外部删除或移走。</value>
   </data>
-  <data name="NotesLoadingRing.AutomationProperties.Name" xml:space="preserve">
-    <value>正在加载笔记</value>
-  </data>
-  <data name="NotesEmptyState.Text" xml:space="preserve">
-    <value>还没有笔记。选择「新建笔记」创建一条。</value>
-  </data>
-  <data name="NotesDateHeader.Text" xml:space="preserve">
-    <value>选择一条笔记</value>
-  </data>
-  <data name="NoteEditor.PlaceholderText" xml:space="preserve">
-    <value>输入笔记内容</value>
-  </data>
-  <data name="NoteEditor.AutomationProperties.Name" xml:space="preserve">
-    <value>笔记正文</value>
-  </data>
-  <data name="NotesSaveRing.AutomationProperties.Name" xml:space="preserve">
-    <value>正在保存笔记</value>
-  </data>
-  <data name="NotesSaveStatus.AutomationProperties.Name" xml:space="preserve">
-    <value>保存状态</value>
-  </data>
 
   <!-- Settings page -->
-  <data name="SettingsHeader.Text" xml:space="preserve">
-    <value>设置</value>
-  </data>
-  <data name="SettingsSectionAppearanceLanguage.Text" xml:space="preserve">
-    <value>外观与语言</value>
-  </data>
-  <data name="SettingsThemeCard.Header" xml:space="preserve">
-    <value>应用主题</value>
-  </data>
-  <data name="SettingsThemeCard.Description" xml:space="preserve">
-    <value>选择浅色、深色，或跟随系统。</value>
-  </data>
-  <data name="SettingsLanguageCard.Header" xml:space="preserve">
-    <value>界面语言</value>
-  </data>
-  <data name="SettingsLanguageCard.Description" xml:space="preserve">
-    <value>切换界面语言，立即生效。</value>
-  </data>
-  <data name="SettingsLockCard.Header" xml:space="preserve">
-    <value>应用密码</value>
-  </data>
-  <data name="SettingsLockCard.Description" xml:space="preserve">
-    <value>打开仓库前需要输入密码。</value>
-  </data>
-  <data name="SettingsVaultCard.Header" xml:space="preserve">
-    <value>仓库文件夹</value>
-  </data>
-  <data name="SettingsVaultCard.Description" xml:space="preserve">
-    <value>笔记、附件和历史记录所在的文件夹。</value>
-  </data>
-  <data name="SettingsExportCard.Header" xml:space="preserve">
-    <value>导出备份</value>
-  </data>
-  <data name="SettingsExportCard.Description" xml:space="preserve">
-    <value>把仓库打包成 zip 保存到其他位置。</value>
-  </data>
-  <data name="SettingsAttachmentGcCard.Header" xml:space="preserve">
-    <value>附件清理</value>
-  </data>
-  <data name="SettingsAttachmentGcCard.Description" xml:space="preserve">
-    <value>找出没有被笔记引用的附件，移到隔离区或彻底删除。</value>
-  </data>
-  <data name="SettingsGitCard.Header" xml:space="preserve">
-    <value>版本历史</value>
-  </data>
-  <data name="SettingsGitCard.Description" xml:space="preserve">
-    <value>每次保存都提交到 git，便于找回旧版本。</value>
-  </data>
-  <data name="SettingsThemeComboBox.AutomationProperties.Name" xml:space="preserve">
-    <value>应用主题</value>
-  </data>
-  <data name="ThemeLight.Content" xml:space="preserve">
-    <value>浅色</value>
-  </data>
-  <data name="ThemeDark.Content" xml:space="preserve">
-    <value>深色</value>
-  </data>
-  <data name="ThemeSystem.Content" xml:space="preserve">
-    <value>跟随系统</value>
-  </data>
-  <data name="ChangeVaultButton.Content" xml:space="preserve">
-    <value>更改文件夹</value>
-  </data>
-  <data name="ChangeVaultButton.AutomationProperties.Name" xml:space="preserve">
-    <value>更改仓库文件夹</value>
-  </data>
-  <data name="GitToggle.AutomationProperties.Name" xml:space="preserve">
-    <value>版本历史</value>
-  </data>
-  <data name="SettingsAboutVersion.Text" xml:space="preserve">
-    <value>版本 0.1.0.0</value>
-  </data>
-  <data name="SettingsSectionDataHistory.Text" xml:space="preserve">
-    <value>数据与历史</value>
-  </data>
-  <data name="SettingsSectionAbout.Text" xml:space="preserve">
-    <value>关于</value>
-  </data>
-  <data name="SettingsLanguageComboBox.AutomationProperties.Name" xml:space="preserve">
-    <value>语言</value>
-  </data>
-  <data name="LanguageSystem.Content" xml:space="preserve">
-    <value>跟随系统</value>
-  </data>
-  <data name="LanguageEnglish.Content" xml:space="preserve">
-    <value>English (United States)</value>
-  </data>
-  <data name="LanguageChinese.Content" xml:space="preserve">
-    <value>中文（简体）</value>
-  </data>
 
   <!-- Trash page -->
-  <data name="TrashHeader.Text" xml:space="preserve">
-    <value>回收站</value>
-  </data>
-  <data name="RestoreButton.Content" xml:space="preserve">
-    <value>还原</value>
-  </data>
-  <data name="RestoreButton.AutomationProperties.Name" xml:space="preserve">
-    <value>还原笔记</value>
-  </data>
-  <data name="PurgeButton.Content" xml:space="preserve">
-    <value>永久删除</value>
-  </data>
-  <data name="PurgeButton.AutomationProperties.Name" xml:space="preserve">
-    <value>永久删除选中的笔记</value>
-  </data>
-  <data name="TrashEmptyButton.Content" xml:space="preserve">
-    <value>清空回收站</value>
-  </data>
-  <data name="TrashEmptyButton.AutomationProperties.Name" xml:space="preserve">
-    <value>清空回收站</value>
-  </data>
-  <data name="TrashOpenNotesButton.Content" xml:space="preserve">
-    <value>打开笔记</value>
-  </data>
-  <data name="TrashOpenNotesButton.AutomationProperties.Name" xml:space="preserve">
-    <value>打开笔记列表</value>
-  </data>
-  <data name="TrashList.AutomationProperties.Name" xml:space="preserve">
-    <value>已删除的笔记</value>
-  </data>
-  <data name="TrashLoadingRing.AutomationProperties.Name" xml:space="preserve">
-    <value>正在加载回收站</value>
-  </data>
-  <data name="TrashEmptyState.Text" xml:space="preserve">
-    <value>回收站为空。</value>
-  </data>
 
   <!-- Notes page runtime strings -->
   <data name="NotesVaultOpenFailedTitle" xml:space="preserve">
@@ -501,9 +267,6 @@
   <data name="SettingsLanguageDescription" xml:space="preserve">
     <value>选择应用显示语言</value>
   </data>
-  <data name="CommonLater" xml:space="preserve">
-    <value>稍后</value>
-  </data>
 
   <!-- Trash page runtime strings -->
   <data name="TrashVaultMissingTitle" xml:space="preserve">
@@ -526,9 +289,6 @@
   </data>
   <data name="TrashPurgeDialogTitle" xml:space="preserve">
     <value>永久删除</value>
-  </data>
-  <data name="TrashPurgeDialogBody" xml:space="preserve">
-    <value>这会删除笔记及其历史快照。是否继续？</value>
   </data>
   <data name="TrashPurgeDialogPrimary" xml:space="preserve">
     <value>删除</value>
@@ -565,9 +325,6 @@
   </data>
   <data name="TrashEmptiedMessage" xml:space="preserve">
     <value>回收站已清空。</value>
-  </data>
-  <data name="TrashItemDetails" xml:space="preserve">
-    <value>删除于 {0} · 更新于 {1}</value>
   </data>
   <data name="CloseUnsavedTitle" xml:space="preserve">
     <value>部分内容可能未保存</value>
@@ -635,9 +392,6 @@
   <data name="NotesBatchSelectAll" xml:space="preserve">
     <value>全选</value>
   </data>
-  <data name="NotesBatchClearSelection" xml:space="preserve">
-    <value>清除选择</value>
-  </data>
   <data name="NotesBatchDeletedTitle" xml:space="preserve">
     <value>已完成</value>
   </data>
@@ -659,30 +413,6 @@
   <data name="NotesSaveTemplateTitle" xml:space="preserve">
     <value>存为模板</value>
   </data>
-  <data name="NotesToolbarBold" xml:space="preserve">
-    <value>粗体</value>
-  </data>
-  <data name="NotesToolbarItalic" xml:space="preserve">
-    <value>斜体</value>
-  </data>
-  <data name="NotesToolbarHeading" xml:space="preserve">
-    <value>标题</value>
-  </data>
-  <data name="NotesToolbarBulletedList" xml:space="preserve">
-    <value>无序列表</value>
-  </data>
-  <data name="NotesToolbarChecklist" xml:space="preserve">
-    <value>清单</value>
-  </data>
-  <data name="NotesToolbarInlineCode" xml:space="preserve">
-    <value>行内代码</value>
-  </data>
-  <data name="NotesToolbarInsertTable" xml:space="preserve">
-    <value>插入表格</value>
-  </data>
-  <data name="NotesToolbarLinkNote" xml:space="preserve">
-    <value>链接笔记</value>
-  </data>
   <data name="NotesBoldPlaceholder" xml:space="preserve">
     <value>粗体文字</value>
   </data>
@@ -697,12 +427,6 @@
   </data>
   <data name="NotesAttachmentDropCaption" xml:space="preserve">
     <value>松手即可添加附件</value>
-  </data>
-  <data name="NotesExportMarkdownType" xml:space="preserve">
-    <value>Markdown</value>
-  </data>
-  <data name="NotesExportHtmlType" xml:space="preserve">
-    <value>HTML</value>
   </data>
   <data name="NotesExportDone" xml:space="preserve">
     <value>已导出</value>
@@ -866,9 +590,6 @@
   <data name="VaultDiagnosticsTitle" xml:space="preserve">
     <value>仓库需要处理</value>
   </data>
-  <data name="VaultDiagnosticsMessage" xml:space="preserve">
-    <value>仓库里发现 {0} 个问题，例如：{1}</value>
-  </data>
   <data name="VaultDiagnosticsDismiss" xml:space="preserve">
     <value>知道了</value>
   </data>
@@ -895,21 +616,6 @@
   </data>
   <data name="VaultProblemGitInvalid" xml:space="preserve">
     <value>Git 仓库校验失败，以只读方式打开；请修复 .git 后重新打开。</value>
-  </data>
-  <data name="OpenLogsCard.Header" xml:space="preserve">
-    <value>日志</value>
-  </data>
-  <data name="OpenLogsButton.Content" xml:space="preserve">
-    <value>打开文件夹</value>
-  </data>
-  <data name="OpenLogsButton.AutomationProperties.Name" xml:space="preserve">
-    <value>打开日志文件夹</value>
-  </data>
-  <data name="VerboseLogCard.Header" xml:space="preserve">
-    <value>详细日志</value>
-  </data>
-  <data name="VerboseLogToggle.AutomationProperties.Name" xml:space="preserve">
-    <value>记录详细日志</value>
   </data>
   <data name="SettingsAttachmentGcHeader" xml:space="preserve">
     <value>未引用附件</value>
