@@ -345,25 +345,17 @@ public sealed partial class SettingsPage : Page
         try
         {
             await VaultExporter.ExportAsync(_services.Settings.VaultPath, file.Path);
-            ContentDialog doneDialog = new()
-            {
-                XamlRoot = XamlRoot,
-                Title = Strings.Get("SettingsExportDoneTitle"),
-                Content = Strings.Format("SettingsExportDoneMessage", file.Path),
-                CloseButtonText = Strings.Get("CommonClose"),
-            };
-            await DialogHost.ShowAsync(doneDialog);
+            await DialogHost.ShowAsync(Dialogs.Notice(
+                XamlRoot,
+                Strings.Get("SettingsExportDoneTitle"),
+                Strings.Format("SettingsExportDoneMessage", file.Path)));
         }
         catch (Exception exception)
         {
-            ContentDialog failedDialog = new()
-            {
-                XamlRoot = XamlRoot,
-                Title = Strings.Get("SettingsExportFailedTitle"),
-                Content = exception.Message,
-                CloseButtonText = Strings.Get("CommonClose"),
-            };
-            await DialogHost.ShowAsync(failedDialog);
+            await DialogHost.ShowAsync(Dialogs.Notice(
+                XamlRoot,
+                Strings.Get("SettingsExportFailedTitle"),
+                exception.Message));
         }
         finally
         {
@@ -444,14 +436,11 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
-        ContentDialog confirm = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("AttachmentGcConfirmTitle"),
-            Content = Strings.Format("AttachmentGcConfirmBody", plan.Count, FormatBytes(plan.Bytes)),
-            PrimaryButtonText = Strings.Get("SettingsAttachmentCleanButton"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-        };
+        ContentDialog confirm = Dialogs.Confirm(
+            XamlRoot,
+            Strings.Get("AttachmentGcConfirmTitle"),
+            Strings.Format("AttachmentGcConfirmBody", plan.Count, FormatBytes(plan.Bytes)),
+            Strings.Get("SettingsAttachmentCleanButton"));
 
         if (await DialogHost.ShowAsync(confirm) != ContentDialogResult.Primary)
         {
@@ -487,14 +476,11 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
-        ContentDialog confirm = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("AttachmentGcPurgeTitle"),
-            Content = Strings.Get("AttachmentGcPurgeBody"),
-            PrimaryButtonText = Strings.Get("SettingsAttachmentPurgeButton"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-        };
+        ContentDialog confirm = Dialogs.Confirm(
+            XamlRoot,
+            Strings.Get("AttachmentGcPurgeTitle"),
+            Strings.Get("AttachmentGcPurgeBody"),
+            Strings.Get("SettingsAttachmentPurgeButton"));
 
         if (await DialogHost.ShowAsync(confirm) != ContentDialogResult.Primary)
         {

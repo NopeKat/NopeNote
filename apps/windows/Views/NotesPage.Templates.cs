@@ -125,15 +125,11 @@ public sealed partial class NotesPage : INoteBatchObserver
             Text = SelectedNote.DisplayTitle,
             PlaceholderText = Strings.Get("NotesTemplateNamePlaceholder"),
         };
-        ContentDialog dialog = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesSaveTemplateTitle"),
-            Content = input,
-            PrimaryButtonText = Strings.Get("NotesBatchApply"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-            DefaultButton = ContentDialogButton.Primary,
-        };
+        ContentDialog dialog = Dialogs.Prompt(
+            XamlRoot,
+            Strings.Get("NotesSaveTemplateTitle"),
+            input,
+            Strings.Get("NotesBatchApply"));
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {

@@ -117,15 +117,11 @@ public sealed partial class NotesPage : INoteBatchObserver
         }
 
         TextBox input = new() { PlaceholderText = Strings.Get("NotesTagsPlaceholder") };
-        ContentDialog dialog = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesBatchTagTitle"),
-            Content = input,
-            PrimaryButtonText = Strings.Get("NotesBatchApply"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-            DefaultButton = ContentDialogButton.Primary,
-        };
+        ContentDialog dialog = Dialogs.Prompt(
+            XamlRoot,
+            Strings.Get("NotesBatchTagTitle"),
+            input,
+            Strings.Get("NotesBatchApply"));
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
@@ -167,15 +163,12 @@ public sealed partial class NotesPage : INoteBatchObserver
         {
             PlaceholderText = Strings.Get("NotesFolderPlaceholder"),
             Text = notes[0].Folder,
-        };        ContentDialog dialog = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesBatchFolderTitle"),
-            Content = input,
-            PrimaryButtonText = Strings.Get("NotesBatchApply"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-            DefaultButton = ContentDialogButton.Primary,
         };
+        ContentDialog dialog = Dialogs.Prompt(
+            XamlRoot,
+            Strings.Get("NotesBatchFolderTitle"),
+            input,
+            Strings.Get("NotesBatchApply"));
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
@@ -221,15 +214,12 @@ public sealed partial class NotesPage : INoteBatchObserver
             return;
         }
 
-        ContentDialog dialog = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("NotesBatchDeleteTitle"),
-            Content = Strings.Format("NotesBatchDeleteBody", notes.Count),
-            PrimaryButtonText = Strings.Get("NotesDeleteDialogPrimary"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-            DefaultButton = ContentDialogButton.Close,
-        };
+        ContentDialog dialog = Dialogs.Confirm(
+            XamlRoot,
+            Strings.Get("NotesBatchDeleteTitle"),
+            Strings.Format("NotesBatchDeleteBody", notes.Count),
+            Strings.Get("NotesDeleteDialogPrimary"),
+            ContentDialogButton.Close);
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {

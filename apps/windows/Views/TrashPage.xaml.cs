@@ -210,15 +210,12 @@ public sealed partial class TrashPage : Page
             return;
         }
 
-        ContentDialog dialog = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("TrashPurgeDialogTitle"),
-            Content = Strings.Get("TrashPurgeSelectedDialogBody"),
-            PrimaryButtonText = Strings.Get("TrashPurgeDialogPrimary"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-            DefaultButton = ContentDialogButton.Close,
-        };
+        ContentDialog dialog = Dialogs.Confirm(
+            XamlRoot,
+            Strings.Get("TrashPurgeDialogTitle"),
+            Strings.Get("TrashPurgeSelectedDialogBody"),
+            Strings.Get("TrashPurgeDialogPrimary"),
+            ContentDialogButton.Close);
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
@@ -247,15 +244,12 @@ public sealed partial class TrashPage : Page
             return;
         }
 
-        ContentDialog dialog = new()
-        {
-            XamlRoot = XamlRoot,
-            Title = Strings.Get("TrashEmptyDialogTitle"),
-            Content = Strings.Get("TrashEmptyDialogBody"),
-            PrimaryButtonText = Strings.Get("TrashEmptyDialogPrimary"),
-            CloseButtonText = Strings.Get("CommonCancel"),
-            DefaultButton = ContentDialogButton.Close,
-        };
+        ContentDialog dialog = Dialogs.Confirm(
+            XamlRoot,
+            Strings.Get("TrashEmptyDialogTitle"),
+            Strings.Get("TrashEmptyDialogBody"),
+            Strings.Get("TrashEmptyDialogPrimary"),
+            ContentDialogButton.Close);
 
         if (await DialogHost.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
