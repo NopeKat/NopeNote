@@ -1,9 +1,9 @@
 using System.Text;
 
-namespace NopeNote.Windows.Helpers;
+namespace NopeNote.Core.Notes;
 
 /// <summary>Reports when a note body crosses the 2 MiB size hint from spec 3.</summary>
-public static class BodySize
+public static class NoteBodySize
 {
     public const int NoticeThreshold = 2 * 1024 * 1024;
 

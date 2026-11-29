@@ -112,7 +112,7 @@ public sealed partial class NoteWindow : Window
 
     private void UpdateBodySizeStatus()
     {
-        if (BodySize.IsOverNoticeThreshold(Editor.Text))
+        if (NoteBodySize.IsOverNoticeThreshold(Editor.Text))
         {
             StatusTextBlock.Text = Strings.Get("NoteBodyTooLarge");
         }

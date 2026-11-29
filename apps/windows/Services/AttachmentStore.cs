@@ -7,7 +7,7 @@ using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Streams;
 
-namespace NopeNote.Windows.Helpers;
+namespace NopeNote.Windows.Services;
 
 /// <summary>
 /// Turns dropped files and clipboard images into streams. Hashing, naming,

@@ -198,7 +198,7 @@ public sealed partial class NotesPage : Page
 
     private void UpdateBodySizeNotice()
     {
-        bool oversized = BodySize.IsOverNoticeThreshold(NoteEditor.Text);
+        bool oversized = NoteBodySize.IsOverNoticeThreshold(NoteEditor.Text);
         if (oversized)
         {
             NoteSizeNoticeTextBlock.Text = Strings.Get("NoteBodyTooLarge");
