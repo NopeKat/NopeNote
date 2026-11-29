@@ -24,15 +24,23 @@ public static class PasswordHash
 
     public static bool Verify(string password, string? saltText, string? hashText)
     {
-        if (password is null)
+        if (password is null ||
+            string.IsNullOrWhiteSpace(saltText) ||
+            string.IsNullOrWhiteSpace(hashText))
         {
+            // 没存过凭据就不该通过：空 Base64 会解出空数组，空对空比较相等。
             return false;
         }
 
         try
         {
-            byte[] salt = Convert.FromBase64String(saltText ?? string.Empty);
-            byte[] expected = Convert.FromBase64String(hashText ?? string.Empty);
+            byte[] salt = Convert.FromBase64String(saltText);
+            byte[] expected = Convert.FromBase64String(hashText);
+            if (salt.Length == 0 || expected.Length == 0)
+            {
+                return false;
+            }
+
             byte[] actual = Rfc2898DeriveBytes.Pbkdf2(
                 password, salt, Iterations, HashAlgorithmName.SHA256, expected.Length);
             return CryptographicOperations.FixedTimeEquals(expected, actual);

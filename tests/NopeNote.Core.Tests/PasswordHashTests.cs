@@ -43,4 +43,15 @@ public class PasswordHashTests
         Assert.False(PasswordHash.Verify("secret", salt, "not base64!"));
         Assert.False(PasswordHash.Verify(null!, salt, hash));
     }
+
+    [Fact]
+    public void VerifyRejectsMissingCredentials()
+    {
+        // 空 Base64 会解出空数组，空对空比较相等，所以必须先挡在算法之前。
+        Assert.False(PasswordHash.Verify("secret", null, null));
+        Assert.False(PasswordHash.Verify("secret", string.Empty, string.Empty));
+        Assert.False(PasswordHash.Verify("secret", "   ", "   "));
+        Assert.False(PasswordHash.Verify(string.Empty, string.Empty, string.Empty));
+        Assert.False(PasswordHash.Verify("secret", Convert.ToBase64String(Array.Empty<byte>()), string.Empty));
+    }
 }
