@@ -7,7 +7,6 @@ using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
 using NopeNote.Windows.Services;
-using NopeNote.Windows.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,7 +44,7 @@ public sealed partial class NotesPage : Page
 
     public NotesPage()
     {
-        ViewModel = new NotesViewModel();
+        ViewModel = new NotesViewModel(NoteDisplayText.Instance);
         _saveQueue = new NoteSaveQueue(
             new NotesSaveObserver(this),
             new NoteSaveAdapter(() => ViewModel.Store),

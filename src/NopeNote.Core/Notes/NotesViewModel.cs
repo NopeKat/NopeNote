@@ -3,21 +3,24 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
-using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
-using NopeNote.Windows.Helpers;
-using NopeNote.Windows.Services;
 
-namespace NopeNote.Windows.ViewModels;
+namespace NopeNote.Core.Notes;
 
 public sealed class NotesViewModel : INotifyPropertyChanged
 {
     private const int ProgressStep = 64;
 
     private readonly List<Note> _allNotes = new();
+    private readonly INoteDisplayText _displayText;
 
     private IVaultStore? _store;
     private IReadOnlyList<Note> _notes = Array.Empty<Note>();
+
+    public NotesViewModel(INoteDisplayText displayText)
+    {
+        _displayText = displayText ?? throw new ArgumentNullException(nameof(displayText));
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -83,7 +86,7 @@ public sealed class NotesViewModel : INotifyPropertyChanged
             IReadOnlyList<Note> notes = await NoteRepository.LoadAsync(
                 Store,
                 index,
-                NoteDisplayText.Instance);
+                _displayText);
             foreach (Note note in notes)
             {
                 loaded.Add(note);

@@ -8,7 +8,6 @@ using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
 using NopeNote.Windows.Services;
-using NopeNote.Windows.ViewModels;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,7 +33,7 @@ public sealed partial class SearchPage : Page
 
     public SearchPage()
     {
-        ViewModel = new NotesViewModel();
+        ViewModel = new NotesViewModel(NoteDisplayText.Instance);
         InitializeComponent();
         _isReady = true;
         SearchTagFilter.PlaceholderText = Strings.Get("NotesAllTags");
