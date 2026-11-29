@@ -162,17 +162,6 @@ public sealed partial class NotesPage
         await SaveNoteMetadataAsync();
     }
 
-    private static string NormalizeFolder(string? folder)
-    {
-        string value = (folder ?? string.Empty).Replace('\\', '/').Trim().Trim('/');
-        while (value.Contains("//", StringComparison.Ordinal))
-        {
-            value = value.Replace("//", "/", StringComparison.Ordinal);
-        }
-
-        return value;
-    }
-
     private static ComboBoxItem CreateFolderItem(string text, string? tag)
         => new() { Content = text, Tag = tag };
 
@@ -288,7 +277,7 @@ public sealed partial class NotesPage
             return;
         }
 
-        List<string> added = ParseTags(input.Text);
+        List<string> added = NoteTags.Parse(input.Text);
         if (added.Count == 0)
         {
             return;
@@ -297,7 +286,7 @@ public sealed partial class NotesPage
         await RunBatchUpdateAsync(notes, (note, store, current) =>
             store.UpdateNoteAsync(
                 note.Id,
-                tags: MergeTags(note, added),
+                tags: NoteTags.Merge(note.Tags, added),
                 folder: note.Folder,
                 expectedUpdated: current.Summary.Updated,
                 expectedHash: current.ContentHash));
@@ -338,7 +327,7 @@ public sealed partial class NotesPage
             return;
         }
 
-        string folder = NormalizeFolder(input.Text);
+        string folder = NoteFolders.Normalize(input.Text);
         await RunBatchUpdateAsync(notes, (note, store, current) =>
             store.UpdateNoteAsync(
                 note.Id,
@@ -485,21 +474,6 @@ public sealed partial class NotesPage
             message,
             RetryOperation.None,
             null);
-    }
-
-    private static IReadOnlyList<string> MergeTags(Note note, IReadOnlyList<string> added)
-    {
-        List<string> merged = new(note.Tags);
-        foreach (string tag in added)
-        {
-            if (!merged.Exists(existing =>
-                    string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)))
-            {
-                merged.Add(tag);
-            }
-        }
-
-        return merged;
     }
 
     // ---------- 模板与每日笔记 ----------
@@ -697,7 +671,7 @@ public sealed partial class NotesPage
 
         Note note = NoteRepository.CreateDraft(
             NoteDisplayText.Instance,
-            NormalizeFolder(folder));
+            NoteFolders.Normalize(folder));
         note.Text = body;
 
         ViewModel.Add(note);
@@ -705,16 +679,6 @@ public sealed partial class NotesPage
         SelectNote(note);
         NoteEditor.Focus(FocusState.Programmatic);
         await SaveNoteAsync(note);
-    }
-
-    private static string SanitizeFileName(string name)
-    {
-        foreach (char invalid in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(invalid, '-');
-        }
-
-        return name.Trim();
     }
 
     // ---------- Markdown 工具与预览 ----------
@@ -1015,7 +979,7 @@ public sealed partial class NotesPage
 
         FileSavePicker picker = new()
         {
-            SuggestedFileName = SanitizeFileName(note.DisplayTitle),
+            SuggestedFileName = NoteFileNames.Sanitize(note.DisplayTitle),
         };
         picker.FileTypeChoices.Add(Strings.Get(typeKey), new List<string> { extension });
         InitializeWithWindow.Initialize(picker, hwnd);
@@ -1028,22 +992,9 @@ public sealed partial class NotesPage
 
         string content = markdown
             ? $"# {note.DisplayTitle}\n\n{NoteEditor.Text}"
-            : BuildHtml(note.DisplayTitle, NoteEditor.Text);
+            : NoteHtmlExport.BuildDocument(note.DisplayTitle, NoteEditor.Text);
         await File.WriteAllTextAsync(file.Path, content, new UTF8Encoding(false));
         SaveStatusTextBlock.Text = Strings.Get("NotesExportDone");
-    }
-
-    private static string BuildHtml(string title, string body)
-    {
-        string escaped = System.Net.WebUtility.HtmlEncode(body);
-        string heading = System.Net.WebUtility.HtmlEncode(title);
-        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>" +
-               heading +
-               "</title><style>body{font-family:Segoe UI,sans-serif;max-width:760px;margin:40px auto;line-height:1.6;color:#222}h1{font-size:22px}pre{white-space:pre-wrap;background:#f5f5f5;padding:16px;border-radius:6px}</style></head><body><h1>" +
-               heading +
-               "</h1><pre>" +
-               escaped +
-               "</pre></body></html>";
     }
 
     private void CopyNoteButton_Click(object sender, RoutedEventArgs e)

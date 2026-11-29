@@ -274,10 +274,10 @@ public sealed partial class NotesPage : Page
         string tagsText = TagsEditor.Text;
         string folderText = FolderEditor.Text;
         bool pinInput = PinCheckBox.IsChecked == true;
-        List<string> tags = ParseTags(tagsText);
+        List<string> tags = NoteTags.Parse(tagsText);
         bool pinned = pinInput;
-        string folder = NormalizeFolder(folderText);
-        if (TagsEqual(note.Tags, tags) && pinned == note.IsPinned &&
+        string folder = NoteFolders.Normalize(folderText);
+        if (NoteTags.Equal(note.Tags, tags) && pinned == note.IsPinned &&
             string.Equals(folder, note.Folder, StringComparison.OrdinalIgnoreCase))
         {
             return;
@@ -360,45 +360,6 @@ public sealed partial class NotesPage : Page
                 RetryOperation.None,
                 null);
         }
-    }
-
-    private static List<string> ParseTags(string text)
-    {
-        var tags = new List<string>();
-        foreach (string part in text.Split(new[] { ',', '，', '、' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            string tag = part.Trim();
-            if (tag.Length == 0)
-            {
-                continue;
-            }
-
-            if (!tags.Exists(existing =>
-                    string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)))
-            {
-                tags.Add(tag);
-            }
-        }
-
-        return tags;
-    }
-
-    private static bool TagsEqual(IReadOnlyList<string> left, IReadOnlyList<string> right)
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        for (int index = 0; index < left.Count; index++)
-        {
-            if (!string.Equals(left[index], right[index], StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private async Task EnsureNotesLoadedAsync()
