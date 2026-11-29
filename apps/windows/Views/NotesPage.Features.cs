@@ -20,10 +20,6 @@ namespace NopeNote.Windows.Views;
 
 public sealed partial class NotesPage : INoteBatchObserver
 {
-    private static readonly Regex WikiLinkPattern = new(
-        @"\[\[(?<target>[^\]]+)\]\]",
-        RegexOptions.Compiled);
-
     private bool _batchMode;
     private bool _isUpdatingFolderFilter;
     private bool _isUpdatingFolderEditor;

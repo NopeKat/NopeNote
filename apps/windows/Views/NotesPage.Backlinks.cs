@@ -49,7 +49,7 @@ public sealed partial class NotesPage : INoteBatchObserver
         var references = new List<Note>();
         foreach (Note other in ViewModel.AllNotes)
         {
-            if (!ReferenceEquals(other, note) && LinksTo(other.Text, note.DisplayTitle))
+            if (!ReferenceEquals(other, note) && NoteWikiLinks.LinksTo(other.Text, note.DisplayTitle))
             {
                 references.Add(other);
             }
@@ -59,22 +59,6 @@ public sealed partial class NotesPage : INoteBatchObserver
         BacklinksHeader.Text = Strings.Format("NotesBacklinksHeader", references.Count);
         BacklinksExpander.Visibility = references.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BacklinksExpander.IsExpanded = false;
-    }
-
-    private static bool LinksTo(string text, string title)
-    {
-        foreach (Match match in WikiLinkPattern.Matches(text))
-        {
-            string target = match.Groups["target"].Value.Trim();
-            string lastSegment = target[(target.LastIndexOf('/') + 1)..];
-            if (string.Equals(lastSegment, title, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(target, title, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void BacklinksList_ItemClick(object sender, ItemClickEventArgs e)
