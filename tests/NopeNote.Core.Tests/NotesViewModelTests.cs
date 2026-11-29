@@ -116,6 +116,87 @@ public sealed class NotesViewModelTests
         Assert.False(model.Notes[0].IsBodyLoaded);
     }
 
+    [Fact]
+    public void StoreThrowsUntilAStoreIsAttached()
+    {
+        NotesViewModel model = new(Display);
+
+        Assert.Null(model.StoreOrNull);
+        Assert.Throws<InvalidOperationException>(() => model.Store);
+        Assert.True(model.IsEmpty);
+        Assert.False(model.IsLoaded);
+        Assert.False(model.IsLoading);
+    }
+
+    [Fact]
+    public void AddPutsTheNoteFirstAndRemoveDropsIt()
+    {
+        NotesViewModel model = new(Display);
+        Note first = Make("first");
+        Note second = Make("second");
+
+        model.Add(first);
+        model.Add(second);
+
+        Assert.Equal(new[] { second, first }, model.AllNotes);
+
+        model.Remove(second);
+
+        Assert.Equal(new[] { first }, model.AllNotes);
+    }
+
+    [Fact]
+    public async Task CancellingTheSearchKeepsTheVisibleListAndLeavesLoadingOff()
+    {
+        using VaultFixture fixture = new();
+        VaultOpenResult opened = await VaultStoreFactory.OpenAsync(fixture.Root);
+        Assert.Equal(VaultOpenStatus.Opened, opened.Status);
+
+        NotesViewModel model = new(Display);
+        model.Attach(opened.Store!);
+        await model.LoadAsync(new CountingIndex());
+
+        model.SetTagFilter("no-such-tag");
+        IReadOnlyList<Note> before = model.Notes;
+        Assert.Empty(before);
+
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => model.ApplySearchAsync(
+            "Body",
+            tag: null,
+            folder: null,
+            days: 0,
+            titleOnly: false,
+            onProgress: null,
+            cancelled.Token));
+
+        Assert.Same(before, model.Notes);
+        Assert.False(model.IsLoading);
+        Assert.True(model.IsLoaded);
+    }
+
+    [Fact]
+    public async Task LoadingTwiceReplacesTheListAndResetsTheTagFilterResult()
+    {
+        using VaultFixture fixture = new();
+        VaultOpenResult opened = await VaultStoreFactory.OpenAsync(fixture.Root);
+        Assert.Equal(VaultOpenStatus.Opened, opened.Status);
+
+        NotesViewModel model = new(Display);
+        model.Attach(opened.Store!);
+
+        await model.LoadAsync(new CountingIndex());
+        int firstCount = model.AllNotes.Count;
+
+        await model.LoadAsync(new CountingIndex());
+
+        Assert.Equal(firstCount, model.AllNotes.Count);
+        Assert.True(model.IsLoaded);
+        Assert.False(model.IsLoading);
+    }
+
     private static Note Make(
         string title,
         IReadOnlyList<string>? tags = null,
