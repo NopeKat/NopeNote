@@ -6,7 +6,6 @@ using Microsoft.UI.Xaml.Navigation;
 using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
-using NopeNote.Windows.Models;
 using NopeNote.Windows.Services;
 using NopeNote.Windows.ViewModels;
 using System;
@@ -667,10 +666,7 @@ public sealed partial class NotesPage : Page
             return;
         }
 
-        Note note = new Note
-        {
-            Folder = ViewModel.FolderFilter ?? string.Empty,
-        };
+        Note note = NoteRepository.CreateDraft(ViewModel.FolderFilter ?? string.Empty);
         if (ViewModel.TagFilter is not null)
         {
             TagFilterComboBox.SelectedIndex = 0;

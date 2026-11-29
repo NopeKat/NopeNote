@@ -1,9 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 
-namespace NopeNote.Windows.Services;
+namespace NopeNote.Core.Notes;
 
 /// <summary>
 /// The optimistic state of one edited note: its id, the last saved body and the

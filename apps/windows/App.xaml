@@ -1,13 +1,17 @@
 <Application
     x:Class="NopeNote.Windows.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:NopeNote.Windows.Helpers">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="ms-appx:///Styles/NoteItemTemplate.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- 笔记模型只暴露布尔事实，可见性统一在这里转换 -->
+            <helpers:BoolToVisibilityConverter x:Key="BoolToVisibility" />
 
             <!-- 项目统一禁用亚克力：把 WinUI 主题里的亚克力画刷全部换成纯色，
                  覆盖浮层、下拉、提示等系统控件的默认外观 -->

@@ -1,8 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
-using NopeNote.Windows.Models;
 
 namespace NopeNote.Windows.Services;
 

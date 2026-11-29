@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 using NopeNote.Windows.Helpers;
-using NopeNote.Windows.Models;
 using NopeNote.Windows.Services;
 using System;
 using System.Collections.Generic;
@@ -203,7 +202,7 @@ public sealed partial class NotesPage
                 note.IsSelected = false;
             }
 
-            note.SelectionVisibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+            note.ShowSelection = enabled;
         }
 
         UpdateBatchCount();
@@ -696,11 +695,8 @@ public sealed partial class NotesPage
             return;
         }
 
-        Note note = new()
-        {
-            Text = body,
-            Folder = NormalizeFolder(folder),
-        };
+        Note note = NoteRepository.CreateDraft(NormalizeFolder(folder));
+        note.Text = body;
 
         ViewModel.Add(note);
         RefreshNotes();

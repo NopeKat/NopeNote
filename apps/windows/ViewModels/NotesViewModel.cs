@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
-using NopeNote.Windows.Models;
 using NopeNote.Windows.Services;
 
 namespace NopeNote.Windows.ViewModels;

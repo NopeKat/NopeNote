@@ -1,6 +1,6 @@
 using System;
+using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
-using NopeNote.Windows.Models;
 
 namespace NopeNote.Windows.Services;
 

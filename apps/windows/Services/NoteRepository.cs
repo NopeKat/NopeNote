@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
-using NopeNote.Windows.Models;
+using NopeNote.Windows.Helpers;
 
 namespace NopeNote.Windows.Services;
 
@@ -13,6 +13,14 @@ namespace NopeNote.Windows.Services;
 /// </summary>
 public static class NoteRepository
 {
+    /// <summary>新建只在内存里的草稿；首次保存时才写入仓库。</summary>
+    public static Note CreateDraft(string folder)
+    {
+        Note note = new Note(NoteDisplayText.Instance);
+        note.Folder = folder;
+        return note;
+    }
+
     /// <summary>只读摘要建列表；正文留到打开笔记或用查询需要时再读。</summary>
     public static async Task<IReadOnlyList<Note>> LoadAsync(IVaultStore store, NoteSearchIndex index)
     {
@@ -25,7 +33,7 @@ public static class NoteRepository
         foreach (NoteSummary summary in scan.Notes)
         {
             seen.Add(summary.Id);
-            notes.Add(Note.FromSummary(summary, index));
+            notes.Add(Note.FromSummary(summary, index, NoteDisplayText.Instance));
         }
 
         index.Prune(seen);
@@ -41,8 +49,8 @@ public static class NoteRepository
             return;
         }
 
-        string? cachedBody = note.Index?.TryGetBody(note.Id, note.Updated);
-        string? cachedHash = note.Index?.TryGetContentHash(note.Id, note.Updated);
+        string? cachedBody = note.Cache?.TryGetBody(note.Id, note.Updated);
+        string? cachedHash = note.Cache?.TryGetContentHash(note.Id, note.Updated);
         NoteDocument? document = null;
 
         string body;
@@ -57,7 +65,7 @@ public static class NoteRepository
 
             body = document.Body;
             contentHash = document.ContentHash;
-            note.Index?.Remember(note.Id, document.Summary.Updated, document.Body, document.ContentHash);
+            note.Cache?.Remember(note.Id, document.Summary.Updated, document.Body, document.ContentHash);
         }
         else
         {

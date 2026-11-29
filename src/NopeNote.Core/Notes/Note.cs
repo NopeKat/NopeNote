@@ -3,40 +3,48 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
-using Microsoft.UI.Xaml;
-using NopeNote.Core.Notes;
-using NopeNote.Windows.Helpers;
-using NopeNote.Windows.Services;
 
-namespace NopeNote.Windows.Models;
+namespace NopeNote.Core.Notes;
 
 /// <summary>
-/// UI adapter for a vault note. A draft exists only in memory until its first save.
-/// 读写编排在 <see cref="NoteRepository"/>；这里只保留数据、草稿状态与属性通知。
+/// One note as the interface binds it: summary fields, body, draft state and
+/// change notifications. No WinUI types and no app services are referenced here,
+/// so the model can be constructed and exercised from unit tests.
+/// 读写编排在 NoteRepository；本地化文案由 <see cref="INoteDisplayText"/> 提供。
 /// </summary>
 public sealed class Note : INotifyPropertyChanged
 {
     private const int ExcerptLimit = 120;
+
+    private const string UntitledSentinel = "(Untitled note)";
+    private const string BrokenSentinel = "(Broken note)";
+    private const string UnreadableSentinel = "(Unreadable note)";
+
+    private readonly INoteDisplayText _displayText;
 
     private string _text = string.Empty;
     private string _excerpt = string.Empty;
     private DateTimeOffset _updated;
     private NoteDraft _draft;
     private bool _isSelected;
+    private bool _showSelection;
     private bool _bodyLoaded;
-    private NoteSearchIndex? _index;
-    private Visibility _selectionVisibility = Visibility.Collapsed;
+    private INoteBodyCache? _cache;
     private string _folder = string.Empty;
 
-    public Note()
+    /// <summary>A draft that exists only in memory until its first save.</summary>
+    public Note(INoteDisplayText displayText)
     {
+        _displayText = displayText ?? throw new ArgumentNullException(nameof(displayText));
         IsDraft = true;
         Tags = Array.Empty<string>();
         _bodyLoaded = true;
         _draft = NoteDraft.CreateNew();
+        DisplayTitle = displayText.Untitled;
     }
 
     private Note(
+        INoteDisplayText displayText,
         Guid id,
         string text,
         string title,
@@ -44,17 +52,18 @@ public sealed class Note : INotifyPropertyChanged
         bool pinned,
         string folder,
         DateTimeOffset updated,
+        INoteBodyCache? cache,
         string contentHash = "",
-        bool bodyLoaded = true,
-        NoteSearchIndex? index = null)
+        bool bodyLoaded = true)
     {
+        _displayText = displayText ?? throw new ArgumentNullException(nameof(displayText));
         Id = id;
         _text = text;
         _draft = NoteDraft.Resume(id, text, updated, contentHash);
         _excerpt = BuildExcerpt(text);
         _updated = updated;
-        _index = index;
-        DisplayTitle = NoteTitle.Display(title);
+        _cache = cache;
+        DisplayTitle = Localize(title);
         Tags = tags;
         IsPinned = pinned;
         Folder = folder;
@@ -71,7 +80,7 @@ public sealed class Note : INotifyPropertyChanged
     /// <summary>False while the list only holds the summary; reading the body is deferred.</summary>
     public bool IsBodyLoaded => _bodyLoaded;
 
-    public string DisplayTitle { get; private set; } = Strings.Get("NotesUntitled");
+    public string DisplayTitle { get; private set; }
 
     public IReadOnlyList<string> Tags { get; private set; }
 
@@ -87,7 +96,7 @@ public sealed class Note : INotifyPropertyChanged
                 _folder = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(FolderText));
-                OnPropertyChanged(nameof(FolderVisibility));
+                OnPropertyChanged(nameof(HasFolder));
             }
         }
     }
@@ -105,14 +114,15 @@ public sealed class Note : INotifyPropertyChanged
         }
     }
 
-    public Visibility SelectionVisibility
+    /// <summary>批量模式下是否显示勾选框；界面用转换器把它变成可见性。</summary>
+    public bool ShowSelection
     {
-        get => _selectionVisibility;
+        get => _showSelection;
         set
         {
-            if (_selectionVisibility != value)
+            if (_showSelection != value)
             {
-                _selectionVisibility = value;
+                _showSelection = value;
                 OnPropertyChanged();
             }
         }
@@ -120,15 +130,13 @@ public sealed class Note : INotifyPropertyChanged
 
     public string FolderText => _folder;
 
-    public Visibility FolderVisibility => _folder.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    public bool HasFolder => _folder.Length != 0;
 
-    public string SelectionCheckName => Strings.Get("NotesSelectNote");
+    public string SelectionCheckName => _displayText.SelectionCheckName;
 
     public string TagText => string.Join(" · ", Tags);
 
-    public Visibility TagVisibility => Tags.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-
-    public Visibility PinVisibility => IsPinned ? Visibility.Visible : Visibility.Collapsed;
+    public bool HasTags => Tags.Count != 0;
 
     public string Text
     {
@@ -142,7 +150,7 @@ public sealed class Note : INotifyPropertyChanged
                 DisplayTitle = DeriveTitle(value);
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(Excerpt));
-                OnPropertyChanged(nameof(ExcerptVisibility));
+                OnPropertyChanged(nameof(HasExcerpt));
                 OnPropertyChanged(nameof(DisplayTitle));
             }
         }
@@ -151,8 +159,7 @@ public sealed class Note : INotifyPropertyChanged
     /// <summary>One-line preview for the list, collapsed while the body is not loaded.</summary>
     public string Excerpt => _excerpt;
 
-    public Visibility ExcerptVisibility
-        => _excerpt.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    public bool HasExcerpt => _excerpt.Length != 0;
 
     public DateTime Date => _updated.LocalDateTime;
 
@@ -162,16 +169,20 @@ public sealed class Note : INotifyPropertyChanged
 
     public bool HasUnsavedChanges => IsDraft || _draft.IsDirty(Text);
 
-    /// <summary>读写编排要用到的草稿状态；不对外暴露。</summary>
-    internal NoteDraft Draft => _draft;
+    /// <summary>保存与冲突重基用的草稿状态。</summary>
+    public NoteDraft Draft => _draft;
 
-    /// <summary>正文缓存与索引；只由仓储编排读取。</summary>
-    internal NoteSearchIndex? Index => _index;
+    /// <summary>正文缓存；只由仓储编排读取。</summary>
+    public INoteBodyCache? Cache => _cache;
 
     /// <summary>把扫描得到的摘要包成一个只有摘要、正文待读的笔记。</summary>
-    internal static Note FromSummary(NoteSummary summary, NoteSearchIndex index)
+    public static Note FromSummary(
+        NoteSummary summary,
+        INoteBodyCache? cache,
+        INoteDisplayText displayText)
     {
         return new Note(
+            displayText,
             summary.Id,
             string.Empty,
             summary.Title,
@@ -179,14 +190,14 @@ public sealed class Note : INotifyPropertyChanged
             summary.Pinned,
             summary.Folder,
             summary.Updated,
-            bodyLoaded: false,
-            index: index);
+            cache,
+            bodyLoaded: false);
     }
 
     /// <summary>
     /// 正文读出后同步摘要字段。传 null 表示只拿到了缓存正文，需要按缓存重建草稿基准。
     /// </summary>
-    internal void ApplyLoadedBody(string body, string contentHash, NoteDocument? document)
+    public void ApplyLoadedBody(string body, string contentHash, NoteDocument? document)
     {
         _text = body;
         _excerpt = BuildExcerpt(body);
@@ -194,7 +205,7 @@ public sealed class Note : INotifyPropertyChanged
         {
             _draft.Accept(document);
             _updated = document.Summary.Updated;
-            DisplayTitle = NoteTitle.Display(document.Summary.Title);
+            DisplayTitle = Localize(document.Summary.Title);
             Tags = document.Summary.Tags;
             IsPinned = document.Summary.Pinned;
             Folder = document.Summary.Folder;
@@ -207,17 +218,19 @@ public sealed class Note : INotifyPropertyChanged
         _bodyLoaded = true;
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(Excerpt));
-        OnPropertyChanged(nameof(ExcerptVisibility));
+        OnPropertyChanged(nameof(HasExcerpt));
         OnPropertyChanged(nameof(DisplayTitle));
         OnPropertyChanged(nameof(Date));
         OnPropertyChanged(nameof(TagText));
-        OnPropertyChanged(nameof(TagVisibility));
-        OnPropertyChanged(nameof(PinVisibility));
+        OnPropertyChanged(nameof(HasTags));
+        OnPropertyChanged(nameof(IsPinned));
     }
 
     /// <summary>保存成功后同步内存状态；首次保存的草稿在这里拿到正式 id。</summary>
-    internal void ApplySavedDocument(NoteDocument document)
+    public void ApplySavedDocument(NoteDocument document)
     {
+        _draft.Accept(document);
+
         if (IsDraft)
         {
             Id = document.Summary.Id;
@@ -225,22 +238,61 @@ public sealed class Note : INotifyPropertyChanged
         }
 
         _updated = document.Summary.Updated;
-        DisplayTitle = NoteTitle.Display(document.Summary.Title);
+        DisplayTitle = Localize(document.Summary.Title);
         Tags = document.Summary.Tags;
         IsPinned = document.Summary.Pinned;
         Folder = document.Summary.Folder;
         OnPropertyChanged(nameof(Date));
         OnPropertyChanged(nameof(DisplayTitle));
         OnPropertyChanged(nameof(TagText));
-        OnPropertyChanged(nameof(TagVisibility));
-        OnPropertyChanged(nameof(PinVisibility));
+        OnPropertyChanged(nameof(HasTags));
+        OnPropertyChanged(nameof(IsPinned));
     }
 
     /// <summary>冲突后基准已挪到磁盘版本，只更新时间戳。</summary>
-    internal void ApplyRebasedUpdated(DateTimeOffset updated)
+    public void ApplyRebasedUpdated(DateTimeOffset updated)
     {
         _updated = updated;
         OnPropertyChanged(nameof(Date));
+    }
+
+    /// <summary>恢复历史版本后同步内存状态，避免再触发一次多余保存。</summary>
+    public void ApplyRestoredDocument(NoteDocument document)
+    {
+        _draft.Accept(document);
+        _text = document.Body;
+        _updated = document.Summary.Updated;
+        DisplayTitle = Localize(document.Summary.Title);
+        Tags = document.Summary.Tags;
+        IsPinned = document.Summary.Pinned;
+        Folder = document.Summary.Folder;
+        OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(Date));
+        OnPropertyChanged(nameof(DisplayTitle));
+        OnPropertyChanged(nameof(TagText));
+        OnPropertyChanged(nameof(HasTags));
+        OnPropertyChanged(nameof(IsPinned));
+    }
+
+    /// <summary>Core 用语言中立占位符表示空标题与损坏标题，界面层负责换成本地文案。</summary>
+    private string Localize(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title) || string.Equals(title, UntitledSentinel, StringComparison.Ordinal))
+        {
+            return _displayText.Untitled;
+        }
+
+        if (string.Equals(title, BrokenSentinel, StringComparison.Ordinal))
+        {
+            return _displayText.Broken;
+        }
+
+        if (string.Equals(title, UnreadableSentinel, StringComparison.Ordinal))
+        {
+            return _displayText.Unreadable;
+        }
+
+        return title;
     }
 
     /// <summary>Collapses markdown line breaks into one line and trims it.</summary>
@@ -277,25 +329,7 @@ public sealed class Note : INotifyPropertyChanged
             : builder.ToString(0, ExcerptLimit) + "…";
     }
 
-    /// <summary>恢复历史版本后同步内存状态，避免再触发一次多余保存。</summary>
-    public void ApplyRestoredDocument(NoteDocument document)
-    {
-        _draft.Accept(document);
-        _text = document.Body;
-        _updated = document.Summary.Updated;
-        DisplayTitle = NoteTitle.Display(document.Summary.Title);
-        Tags = document.Summary.Tags;
-        IsPinned = document.Summary.Pinned;
-        Folder = document.Summary.Folder;
-        OnPropertyChanged(nameof(Text));
-        OnPropertyChanged(nameof(Date));
-        OnPropertyChanged(nameof(DisplayTitle));
-        OnPropertyChanged(nameof(TagText));
-        OnPropertyChanged(nameof(TagVisibility));
-        OnPropertyChanged(nameof(PinVisibility));
-    }
-
-    private static string DeriveTitle(string text)
+    private string DeriveTitle(string text)
     {
         string? fallback = null;
         foreach (string line in text.Split('\n'))
@@ -318,7 +352,7 @@ public sealed class Note : INotifyPropertyChanged
             }
         }
 
-        return fallback ?? Strings.Get("NotesUntitled");
+        return fallback ?? _displayText.Untitled;
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
