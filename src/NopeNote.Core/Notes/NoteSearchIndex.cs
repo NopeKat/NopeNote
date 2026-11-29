@@ -1,4 +1,3 @@
-using NopeNote.Core.Notes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace NopeNote.Windows.Services;
+namespace NopeNote.Core.Notes;
 
 /// <summary>
 /// Body cache under <c>%LOCALAPPDATA%\NopeNote\Runtime\</c>, switched on once a vault grows
@@ -17,6 +16,8 @@ namespace NopeNote.Windows.Services;
 public sealed class NoteSearchIndex : INoteIndex
 {
     public const int NoteThreshold = 2000;
+
+    private readonly string? _cacheDirectory;
 
     private const int FormatVersion = 2;
 
@@ -28,6 +29,12 @@ public sealed class NoteSearchIndex : INoteIndex
     private bool _enabled;
     private bool _dirty;
     private Task _saveTask = Task.CompletedTask;
+
+    /// <param name="cacheDirectory">未指定时写到本机 LocalApplicationData，测试可传临时目录。</param>
+    public NoteSearchIndex(string? cacheDirectory = null)
+    {
+        _cacheDirectory = cacheDirectory;
+    }
 
     public bool IsEnabled
     {
@@ -251,12 +258,15 @@ public sealed class NoteSearchIndex : INoteIndex
         .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
         .ToLowerInvariant();
 
-    private static string ResolveFilePath(string root)
+    private string ResolveFilePath(string root)
     {
         string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root))
             .AsSpan(0, 8)).ToLowerInvariant();
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string directory = Path.Combine(local, "NopeNote", "Runtime", key);
+        string baseDirectory = _cacheDirectory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "NopeNote",
+            "Runtime");
+        string directory = Path.Combine(baseDirectory, key);
         return Path.Combine(directory, "search-index.json");
     }
 

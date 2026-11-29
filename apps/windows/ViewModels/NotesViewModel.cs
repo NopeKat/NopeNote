@@ -110,7 +110,7 @@ public sealed class NotesViewModel : INotifyPropertyChanged
         _store = store ?? throw new ArgumentNullException(nameof(store));
     }
 
-    public async Task LoadAsync(NoteSearchIndex index)
+    public async Task LoadAsync(INoteIndex index)
     {
         IsLoading = true;
         try

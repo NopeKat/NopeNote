@@ -1,3 +1,4 @@
+using NopeNote.Core.Notes;
 using NopeNote.Windows.Helpers;
 using System;
 
