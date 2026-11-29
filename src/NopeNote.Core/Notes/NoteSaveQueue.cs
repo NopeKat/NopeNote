@@ -1,10 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
-using NopeNote.Windows.Helpers;
 
-namespace NopeNote.Windows.Services;
+namespace NopeNote.Core.Notes;
 
 /// <summary>
 /// 串行保存队列：同一时刻只跑一个保存，期间到来的请求只记成「下一次要保存的笔记」。
@@ -14,24 +12,25 @@ namespace NopeNote.Windows.Services;
 public sealed class NoteSaveQueue
 {
     private readonly INoteSaveObserver _observer;
+    private readonly INoteSaver _saver;
+    private readonly INoteSaveLog _log;
 
     private bool _isSaving;
     private Note? _pendingNote;
     private TaskCompletionSource<bool>? _completion;
 
-    public NoteSaveQueue(INoteSaveObserver observer)
+    public NoteSaveQueue(INoteSaveObserver observer, INoteSaver saver, INoteSaveLog log)
     {
         _observer = observer ?? throw new ArgumentNullException(nameof(observer));
+        _saver = saver ?? throw new ArgumentNullException(nameof(saver));
+        _log = log ?? throw new ArgumentNullException(nameof(log));
     }
 
     /// <summary>有保存在跑时，之后的保存请求会并入这一轮，不另起队列。</summary>
     public bool IsSaving => _isSaving;
 
-    /// <summary>
-    /// 保存并在必要时等待当前队列结束。仓储在每一轮循环里现取，
-    /// 与旧实现每次保存都读一次 <c>ViewModel.Store</c> 的行为一致。
-    /// </summary>
-    public async Task SaveAsync(Note note, Func<IVaultStore> store)
+    /// <summary>保存并在必要时等待当前队列结束。</summary>
+    public async Task SaveAsync(Note note)
     {
         if (_isSaving)
         {
@@ -47,7 +46,7 @@ public sealed class NoteSaveQueue
         _completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            await RunAsync(note, store);
+            await RunAsync(note);
         }
         finally
         {
@@ -74,7 +73,7 @@ public sealed class NoteSaveQueue
         }
     }
 
-    private async Task RunAsync(Note note, Func<IVaultStore> store)
+    private async Task RunAsync(Note note)
     {
         _isSaving = true;
         _observer.SaveStarted();
@@ -89,7 +88,7 @@ public sealed class NoteSaveQueue
                 try
                 {
                     bool hadUnsavedChanges = current.HasUnsavedChanges;
-                    await NoteRepository.SaveAsync(current, store());
+                    await _saver.SaveAsync(current);
 
                     _observer.NoteSaved(current, hadUnsavedChanges);
                 }
@@ -101,18 +100,18 @@ public sealed class NoteSaveQueue
                     // 之后每次保存都拿着过期 token 再冲突一次。
                     try
                     {
-                        await NoteRepository.RefreshBaseAsync(current, store());
+                        await _saver.RefreshBaseAsync(current);
                     }
                     catch (Exception exception)
                     {
-                        FileLog.Warn($"conflict rebase failed: {exception.Message}");
+                        _log.Warn($"conflict rebase failed: {exception.Message}");
                     }
 
                     _observer.NoteConflict(current, conflict);
                 }
                 catch (Exception exception)
                 {
-                    FileLog.Error($"save note failed: {exception.Message}", exception);
+                    _log.Error($"save note failed: {exception.Message}", exception);
                     _observer.NoteNotSaved(current);
                     _observer.NoteSaveFailed(current, exception);
                 }

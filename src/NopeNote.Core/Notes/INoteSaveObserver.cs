@@ -1,10 +1,9 @@
 using System;
-using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
 
-namespace NopeNote.Windows.Services;
+namespace NopeNote.Core.Notes;
 
-/// <summary>保存队列向宿主报告的时机；界面反馈留在页面，队列只管顺序与结果。</summary>
+/// <summary>保存队列向宿主报告的时机；界面反馈留在宿主，队列只管顺序与结果。</summary>
 public interface INoteSaveObserver
 {
     void SaveStarted();

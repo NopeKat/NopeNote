@@ -46,7 +46,10 @@ public sealed partial class NotesPage : Page
     public NotesPage()
     {
         ViewModel = new NotesViewModel();
-        _saveQueue = new NoteSaveQueue(new NotesSaveObserver(this));
+        _saveQueue = new NoteSaveQueue(
+            new NotesSaveObserver(this),
+            new NoteSaveAdapter(() => ViewModel.Store),
+            NoteSaveLog.Instance);
         InitializeComponent();
         NoteEditor.Header = Strings.Get("NotesEditorHeader");
         HistoryButton.Label = Strings.Get("NotesHistoryButtonLabel");
@@ -731,7 +734,7 @@ public sealed partial class NotesPage : Page
     private async Task SaveNoteAsync(Note note)
     {
         ClearError();
-        await _saveQueue.SaveAsync(note, () => ViewModel.Store);
+        await _saveQueue.SaveAsync(note);
     }
 
     private async Task DeleteNoteAsync(Note note)
