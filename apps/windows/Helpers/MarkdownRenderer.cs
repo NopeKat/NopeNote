@@ -20,9 +20,6 @@ namespace NopeNote.Windows.Helpers;
 /// </summary>
 internal static class MarkdownRenderer
 {
-    private static readonly Regex InlinePattern = new(
-        @"(?<bold>\*\*(?<bt>[^*]+)\*\*)|(?<italic>\*(?<it>[^*]+)\*)|(?<code>`(?<ct>[^`]+)`)|(?<link>\[(?<lt>[^\]]+)\]\((?<lp>[^)]+)\))|(?<wiki>\[\[(?<wt>[^\]]+)\]\])",
-        RegexOptions.Compiled);
 
     internal static UIElement Render(string markdown, string vaultPath)
     {
@@ -322,67 +319,54 @@ internal static class MarkdownRenderer
             LineHeight = 20,
         };
 
-        int position = 0;
-        foreach (Match match in InlinePattern.Matches(text))
+        foreach (MarkdownInlineSegment segment in MarkdownInline.Tokenize(text))
         {
-            if (match.Index > position)
+            switch (segment.Kind)
             {
-                block.Inlines.Add(new Run { Text = text[position..match.Index] });
-            }
+                case MarkdownInlineKind.Bold:
+                    block.Inlines.Add(new Run
+                    {
+                        Text = segment.Text,
+                        FontWeight = FontWeights.SemiBold,
+                    });
+                    break;
+                case MarkdownInlineKind.Italic:
+                    block.Inlines.Add(new Run
+                    {
+                        Text = segment.Text,
+                        FontStyle = global::Windows.UI.Text.FontStyle.Italic,
+                    });
+                    break;
+                case MarkdownInlineKind.Code:
+                    block.Inlines.Add(new Run
+                    {
+                        Text = segment.Text,
+                        FontFamily = new FontFamily("Consolas"),
+                        Foreground = ResourceBrush("AccentTextFillColorPrimaryBrush"),
+                    });
+                    break;
+                case MarkdownInlineKind.Link:
+                    Hyperlink hyperlink = new();
+                    hyperlink.Inlines.Add(new Run { Text = segment.Text });
+                    if (segment.Target is not null &&
+                        segment.Target.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hyperlink.NavigateUri = new Uri(segment.Target);
+                    }
 
-            if (match.Groups["bold"].Success)
-            {
-                block.Inlines.Add(new Run
-                {
-                    Text = match.Groups["bt"].Value,
-                    FontWeight = FontWeights.SemiBold,
-                });
+                    block.Inlines.Add(hyperlink);
+                    break;
+                case MarkdownInlineKind.WikiLink:
+                    block.Inlines.Add(new Run
+                    {
+                        Text = segment.Text,
+                        Foreground = ResourceBrush("AccentTextFillColorPrimaryBrush"),
+                    });
+                    break;
+                default:
+                    block.Inlines.Add(new Run { Text = segment.Text });
+                    break;
             }
-            else if (match.Groups["italic"].Success)
-            {
-                block.Inlines.Add(new Run
-                {
-                    Text = match.Groups["it"].Value,
-                    FontStyle = global::Windows.UI.Text.FontStyle.Italic,
-                });
-            }
-            else if (match.Groups["code"].Success)
-            {
-                block.Inlines.Add(new Run
-                {
-                    Text = match.Groups["ct"].Value,
-                    FontFamily = new FontFamily("Consolas"),
-                    Foreground = ResourceBrush("AccentTextFillColorPrimaryBrush"),
-                });
-            }
-            else if (match.Groups["link"].Success)
-            {
-                string label = match.Groups["lt"].Value;
-                string target = match.Groups["lp"].Value;
-                Hyperlink hyperlink = new();
-                hyperlink.Inlines.Add(new Run { Text = label });
-                if (target.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                {
-                    hyperlink.NavigateUri = new Uri(target);
-                }
-
-                block.Inlines.Add(hyperlink);
-            }
-            else if (match.Groups["wiki"].Success)
-            {
-                block.Inlines.Add(new Run
-                {
-                    Text = match.Groups["wt"].Value,
-                    Foreground = ResourceBrush("AccentTextFillColorPrimaryBrush"),
-                });
-            }
-
-            position = match.Index + match.Length;
-        }
-
-        if (position < text.Length)
-        {
-            block.Inlines.Add(new Run { Text = text[position..] });
         }
 
         return block;
