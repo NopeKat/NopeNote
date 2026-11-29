@@ -1,5 +1,6 @@
 using NopeNote.Core.Notes;
 using NopeNote.Core.Vault;
+using System.Text;
 using Xunit;
 
 namespace NopeNote.Core.Tests;
@@ -131,6 +132,128 @@ public sealed class GitVaultStoreTests
         }
     }
 
+    [Fact]
+    public async Task FailedWrite_LeavesNoCommit()
+    {
+        using var fixture = new VaultFixture();
+        var committer = new RecordingCommitter();
+        GitVaultStore store = Decorated(await OpenAsync(fixture), committer, TimeSpan.Zero);
+
+        await Assert.ThrowsAsync<VaultNoteNotFoundException>(
+            () => store.UpdateNoteAsync(Guid.NewGuid(), "nowhere"));
+        await store.FlushAsync();
+
+        Assert.Empty(committer.Messages);
+    }
+
+    [Fact]
+    public async Task RejectedConflict_LeavesNoCommit()
+    {
+        using var fixture = new VaultFixture();
+        var committer = new RecordingCommitter();
+        GitVaultStore store = Decorated(await OpenAsync(fixture), committer, TimeSpan.Zero);
+        NoteDocument before = (await store.ReadNoteAsync(VaultFixture.NoteId))!;
+
+        await Assert.ThrowsAsync<VaultConflictException>(
+            () => store.UpdateNoteAsync(
+                VaultFixture.NoteId,
+                "rejected",
+                expectedUpdated: before.Summary.Updated.AddMinutes(-5)));
+        await store.FlushAsync();
+
+        Assert.Empty(committer.Messages);
+    }
+
+    [Fact]
+    public async Task HasPendingCommits_TracksTheQueue()
+    {
+        using var fixture = new VaultFixture();
+        var committer = new BlockingCommitter();
+        GitVaultStore store = Decorated(await OpenAsync(fixture), committer, TimeSpan.Zero);
+
+        Assert.False(store.HasPendingCommits);
+
+        await store.CreateNoteAsync("pending", "body");
+        Assert.True(store.HasPendingCommits);
+
+        committer.Release();
+        await store.FlushAsync();
+        Assert.False(store.HasPendingCommits);
+    }
+
+    [Fact]
+    public async Task NewAttachment_CommitsUnderItsHash()
+    {
+        using var fixture = new VaultFixture();
+        var committer = new RecordingCommitter();
+        GitVaultStore store = Decorated(await OpenAsync(fixture), committer, TimeSpan.Zero);
+
+        AttachmentWriteResult result = await store.SaveAttachmentAsync(
+            new MemoryStream(Encoding.UTF8.GetBytes("picture")),
+            "png");
+        await store.FlushAsync();
+
+        Assert.True(result.Created);
+        Assert.Equal($"atts: add {result.Sha256}", Assert.Single(committer.Messages));
+    }
+
+    [Fact]
+    public async Task DuplicateAttachment_CommitsNothing()
+    {
+        using var fixture = new VaultFixture();
+        IVaultStore inner = await OpenAsync(fixture);
+
+        var first = new RecordingCommitter();
+        await Decorated(inner, first, TimeSpan.Zero).SaveAttachmentAsync(
+            new MemoryStream(Encoding.UTF8.GetBytes("picture")),
+            "png");
+
+        var second = new RecordingCommitter();
+        GitVaultStore store = Decorated(inner, second, TimeSpan.Zero);
+        AttachmentWriteResult duplicate = await store.SaveAttachmentAsync(
+            new MemoryStream(Encoding.UTF8.GetBytes("picture")),
+            "png");
+        await store.FlushAsync();
+
+        Assert.False(duplicate.Created);
+        Assert.Empty(second.Messages);
+    }
+
+    [Fact]
+    public async Task RegisterAttachment_CommitsWithoutDiskWork()
+    {
+        using var fixture = new VaultFixture();
+        var committer = new RecordingCommitter();
+        GitVaultStore store = Decorated(await OpenAsync(fixture), committer, TimeSpan.Zero);
+        string hash = new('b', 64);
+
+        await store.RegisterAttachmentAsync(hash);
+        await store.RegisterAttachmentRemovalAsync($"{hash}.png");
+        await store.FlushAsync();
+
+        Assert.Equal(
+            new[] { $"atts: add {hash}", $"atts: remove {hash}.png" },
+            committer.Messages);
+    }
+
+    [Fact]
+    public async Task ReadsPassStraightThrough()
+    {
+        using var fixture = new VaultFixture();
+        IVaultStore inner = await OpenAsync(fixture);
+        GitVaultStore store = Decorated(inner, new RecordingCommitter(), TimeSpan.FromMilliseconds(20));
+
+        await store.UpdateNoteAsync(VaultFixture.NoteId, "v2");
+        await store.FlushAsync();
+
+        Assert.Equal("Sample note", (await store.ReadNoteAsync(VaultFixture.NoteId))!.Summary.Title);
+        Assert.Single(await store.ListHistoryAsync(VaultFixture.NoteId));
+        Assert.Single((await store.ScanNotesAsync()).Notes);
+        Assert.Equal(fixture.Root, store.RootPath);
+        Assert.Same(inner.Metadata, store.Metadata);
+        Assert.Equal(inner.Capabilities, store.Capabilities);
+    }
+
     private static GitVaultStore Decorated(IVaultStore inner, IVaultGitCommitter committer, TimeSpan debounce)
         => new(inner, committer, debounce);
 
@@ -140,6 +263,19 @@ public sealed class GitVaultStoreTests
         Assert.Equal(VaultOpenStatus.Opened, opened.Status);
         Assert.NotNull(opened.Store);
         return opened.Store!;
+    }
+
+    private sealed class BlockingCommitter : IVaultGitCommitter
+    {
+        private readonly TaskCompletionSource<bool> _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _release.TrySetResult(true);
+
+        public async Task<bool> CommitAsync(string message, CancellationToken cancellationToken = default)
+        {
+            await _release.Task.ConfigureAwait(false);
+            return true;
+        }
     }
 
     private sealed class RecordingCommitter : IVaultGitCommitter
